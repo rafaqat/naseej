@@ -37,3 +37,11 @@ SPEC §15.5 wants recall from `score.py` on the scorecard. `POST /programmes/:id
 ## 2026-12-10: Windows CI cannot start the Linux containers
 
 SPEC §12 asks CI to run `./make.ps1 setup; ./make.ps1 test` on `windows-latest`. GitHub's Windows runners run only Windows containers, so the `pgvector/pgvector` and worker images cannot start there, and `setup` fails at `docker compose`. The Windows job stays in `ci.yml` to keep the wrappers honest, but it needs a self-hosted Windows runner with Docker Desktop (Linux containers) or WSL2 to pass. Actions are pinned to commit SHAs.
+
+## 2026-12-10: TypeScript pinned to 6.0
+
+The Vite scaffold installed TypeScript 7.0, which has no JavaScript API. typescript-eslint needs `typescript <6.1` and openapi-typescript needs the TypeScript API to generate `src/api/schema.d.ts`. The front end pins `typescript ~6.0.3`, with an `overrides` entry for openapi-typescript's `^5` peer range. Revisit when both tools support TypeScript 7.
+
+## 2026-12-10: Viewer logo hidden, Tailwind palette cleared
+
+That Open's viewer draws a lime-green logo by default; `world.renderer.showLogo = false` removes it (SPEC §11 allows no green). Tailwind's default colour palette is cleared, so only ink, red and greys exist and a green utility class produces no CSS.

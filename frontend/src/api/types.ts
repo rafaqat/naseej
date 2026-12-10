@@ -1,0 +1,27 @@
+import type { components } from './schema'
+
+type Schemas = components['schemas']
+
+export type Role = Schemas['Role']
+export type User = Schemas['User']
+export type Programme = Schemas['Programme']
+export type Upload = Schemas['Upload']
+export type UploadStatus = Schemas['UploadStatus']
+export type UploadStats = Schemas['UploadStats']
+export type ElementSummary = Schemas['ElementSummary']
+export type ElementDetail = Schemas['ElementDetail']
+export type PropertyValue = Schemas['PropertyValue']
+export type Concept = Schemas['Concept']
+export type Transform = Schemas['Transform']
+export type Target = Schemas['Target']
+export type TargetInput = Schemas['TargetInput']
+export type Outcome = Schemas['Outcome']
+export type MappingRule = Schemas['MappingRule']
+export type Proposal = Schemas['Proposal']
+export type Sample = Schemas['Sample']
+export type ReviewGroup = Schemas['ReviewGroup']
+export type SourceKey = Schemas['SourceKey']
+export type Scorecard = Schemas['Scorecard']
+export type CheckResult = Schemas['CheckResult']
+export type RuleSet = Schemas['RuleSet']
+export type ElementFilter = 'all' | 'changed' | 'issues'

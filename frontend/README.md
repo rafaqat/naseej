@@ -1,32 +1,14 @@
-# React + TypeScript + Vite
+# Naseej front end
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, React Router, react-i18next (`en`, `ar`), and a That Open Components 3D viewer.
 
-Currently, two official plugins are available:
+| Command           | Does                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run dev`     | Vite on port 5173. `/api` goes to Rails on `PORT` from the repo-root `.env`.                          |
+| `npm run gen:api` | Regenerates `src/api/schema.d.ts` from `../backend/openapi.yaml`. Run it after every contract change. |
+| `npm test`        | Vitest, including the check that rejects physical left/right classes and text under 14px.             |
+| `npm run lint`    | ESLint and `prettier --check`.                                                                        |
+| `npm run build`   | Type check and production build.                                                                      |
+| `npm run e2e`     | Playwright demo path (SPEC §15). Needs Rails, the worker and the generated samples.                   |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Every UI string lives in `src/i18n/en.ts`. `src/i18n/ar.ts` has the same type, so a missing Arabic key fails `tsc`.
