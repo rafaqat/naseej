@@ -72,3 +72,7 @@ The worker adds `UNAUTHORIZED` (401), `INVALID_IFC`, `WORKER_CRASHED`, `INVALID_
 ## 2026-12-10: CI runs Docker on Linux, native Postgres on macOS and Windows
 
 The first CI run failed on both jobs. GitHub's macOS runners have Docker without the Compose plugin, and its Windows runners cannot pull Linux images. CI now has three jobs. `linux` runs the full Docker path (`make setup`, `make test`, `make lint`). `macos` and `windows` set `NASEEJ_SERVICES=native`: a Postgres installed on the runner (Homebrew `postgresql@17` with `pgvector`; the Windows image's own PostgreSQL with pgvector built by `nmake`), and the task runner skips Docker. `make dev` in native mode starts the worker with `uv`, so developers without Docker can also run the stack.
+
+## 2026-12-10: Pillow 13.0.0 kept despite the Brotli advisory
+
+Semgrep flagged Pillow 13.0.0 (pulled in by `fastembed`) for the Brotli decoder out-of-bounds write. 13.0.0 is the newest Pillow on PyPI, so no fixed version exists yet. Pillow uses Brotli to read WOFF2 fonts. The worker embeds text only and never opens fonts or images, so attacker data cannot reach the decoder. Upgrade Pillow when a fixed release ships.
