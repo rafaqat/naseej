@@ -1,0 +1,70 @@
+# Curated real IFC files for tests and the demo (SPEC §10a). `make corpus` downloads each file into
+# data/corpus/files/ (gitignored), profiles it, and writes data/corpus/profile.jsonl and summary.md.
+# Pin `ref` to a commit so a rerun profiles the same bytes. Never commit the downloaded files or repaired
+# copies of them; several collections have no licence file or forbid derivatives.
+# Checked on 2026-12-10.
+
+files:
+  - id: revit-testmodel-ifc4
+    repo: IfcOpenShell/files
+    ref: 3b689343298528fe9f5fe4b49c12840c8b0c3a2c
+    path: TestModel_IFC4Add2.ifc
+    licence: unspecified (repository has no licence file); local test use only
+    tool: revit
+    schema: IFC4
+    role: demo
+    why: Revit IFC4 export with 25 custom sets; doors carry OmniClass Number and Type Mark; some Chinese properties
+
+  - id: viktor-building-bim
+    repo: viktor-platform/ifc-sample-models
+    ref: 862a7fff992b5eb9ca607304bec1f60ce798d5b7
+    path: sample-models/BuildingBIMModel.ifc
+    licence: unspecified (repository has no licence file); confirm terms before showing publicly
+    tool: revit
+    schema: IFC4
+    role: performance
+    why: 5,765 elements, 115 proxies (parking, trees, shrubs), 100 doors, per-family custom sets; viewer and speed test
+
+  - id: allplan-bauteil-oberflaechen
+    repo: IfcOpenShell/files
+    ref: 3b689343298528fe9f5fe4b49c12840c8b0c3a2c
+    path: Allplan 2017 Test Bauteil-Oberflächen.ifc
+    licence: unspecified (repository has no licence file); local test use only
+    tool: allplan
+    schema: IFC2X3
+    role: test
+    why: third authoring tool, German custom properties (Allplan Attributes)
+
+  - id: infra-rail-ifc2x3
+    repo: buildingSMART/Certification-datasets
+    ref: 5030f652e85d3e679b392fcb38bfa3328d6d9f79
+    path: IFC 2.3.0.1 (IFC 2x3 TC1)/Simple-Scene/Infra-Rail.ifc
+    licence: CC BY 4.0 (formerly buildingSMART/Sample-Test-Files)
+    tool: other
+    schema: IFC2X3
+    role: test
+    why: same scene as the IFC 4.3 file; almost every element is a proxy in IFC 2x3, which is what classify repairs
+
+  - id: infra-rail-ifc4x3
+    repo: buildingSMART/Certification-datasets
+    ref: 5030f652e85d3e679b392fcb38bfa3328d6d9f79
+    path: IFC 4.3.2.0 (IFC 4.3 ADD2)/Simple-Scene/Infra-Rail.ifc
+    licence: CC BY 4.0 (formerly buildingSMART/Sample-Test-Files)
+    tool: other
+    schema: IFC4X3
+    role: test
+    why: the classified version of the same scene
+
+  - id: tekla-slab-augmented
+    repo: IfcOpenShell/files
+    ref: 3b689343298528fe9f5fe4b49c12840c8b0c3a2c
+    path: 394--slab--wrong-subtractions--augmented.ifc
+    licence: unspecified (repository has no licence file); local test use only
+    tool: tekla
+    schema: IFC2X3
+    role: test
+    why: Tekla custom sets; `augmented` means IfcOpenShell's test suite added ePset_ModelInfo, so treat that set as noise
+
+# Not reachable from the build machine; fetch by hand into data/corpus/manual/ (gitignored):
+# Molio House (buildingSMART Denmark, registration form), KIT AC20-FZK-Haus.ifc and AC20-Institute-Var-2.ifc,
+# buildingsmart-community/Community-Sample-Test-Files (Git LFS), Autodesk Revit sample projects (native RVT).

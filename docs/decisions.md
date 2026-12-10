@@ -45,3 +45,11 @@ The Vite scaffold installed TypeScript 7.0, which has no JavaScript API. typescr
 ## 2026-12-10: Viewer logo hidden, Tailwind palette cleared
 
 That Open's viewer draws a lime-green logo by default; `world.renderer.showLogo = false` removes it (SPEC §11 allows no green). Tailwind's default colour palette is cleared, so only ink, red and greys exist and a green utility class produces no CSS.
+
+## 2026-12-10: Classify reclassifies the whole type
+
+`ifcopenshell.api.root.reassign_class` on one occurrence also reclassifies its type object and every other occurrence of that type. A `classify` rule therefore acts per type, not per element. The demo keeps AC units and planters on separate types, so the `match` guard still separates them. A real file that puts AC units and planters under one proxy type would reclassify both; fixing that needs a split of the type first, which is out of MVP scope.
+
+## 2026-12-10: Worker error codes beyond the contract
+
+The worker adds `UNAUTHORIZED` (401), `INVALID_IFC`, `WORKER_CRASHED`, `INVALID_TRANSFORM`, `INVALID_PLAN`, `INVALID_REQUEST`, `INVALID_ANSWER_KEY` (422), `TIMEOUT` (504) and `INTERNAL_ERROR` (500), all in the `{"error":{"code","message"}}` shape.

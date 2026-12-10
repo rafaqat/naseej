@@ -1,0 +1,1092 @@
+{
+  "seed": 202,
+  "profile": "contractor_b",
+  "clean_file": "contractor_b.clean.ifc",
+  "damages": [
+    {
+      "type": "unit_changed",
+      "global_id": "05xFw4CP5cMow1z$AFT9gd",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit",
+        "prop_name": "SensibleCoolingCapacity",
+        "value": 35000.0
+      },
+      "damaged": {
+        "pset_name": "Mechanical",
+        "prop_name": "Cooling_kW_Mfr",
+        "value": 35.0,
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "05xFw4CP5cMow1z$AFT9gd",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-AC-0001"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-AC-0001",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "05xFw4CP5cMow1z$AFT9gd",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "05xFw4CP5cMow1z$AFT9gd",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "unit_changed",
+      "global_id": "0AFqOm5r82j24cPVNAcva6",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit",
+        "prop_name": "SensibleCoolingCapacity",
+        "value": 35000.0
+      },
+      "damaged": {
+        "pset_name": "Mechanical",
+        "prop_name": "Cooling_kW_Mfr",
+        "value": 35.0,
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "0AFqOm5r82j24cPVNAcva6",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-AC-0002"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-AC-0002",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0AFqOm5r82j24cPVNAcva6",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0AFqOm5r82j24cPVNAcva6",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "0lFrE1NgEowSQvmw8ZCQBM",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": true
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "Yes",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "0lFrE1NgEowSQvmw8ZCQBM",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "EXISTING"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "Existing",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0lFrE1NgEowSQvmw8ZCQBM",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0lFrE1NgEowSQvmw8ZCQBM",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "0p09czR9XsZvqeDaAKYowx",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": true
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "Yes",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "0p09czR9XsZvqeDaAKYowx",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "EXISTING"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "Existing",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0p09czR9XsZvqeDaAKYowx",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "0p09czR9XsZvqeDaAKYowx",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "unit_changed",
+      "global_id": "1et8mEE3RDzsfeqcXw2hBs",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit",
+        "prop_name": "SensibleCoolingCapacity",
+        "value": 35000.0
+      },
+      "damaged": {
+        "pset_name": "Mechanical",
+        "prop_name": "Cooling_kW_Mfr",
+        "value": 35.0,
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "1et8mEE3RDzsfeqcXw2hBs",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-AC-0003"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-AC-0003",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1et8mEE3RDzsfeqcXw2hBs",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1et8mEE3RDzsfeqcXw2hBs",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "1jKZDATt0P_6o5$nT3PiuX",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_SlabCommon",
+        "prop_name": "LoadBearing",
+        "value": true
+      },
+      "damaged": {
+        "pset_name": "Structural",
+        "prop_name": "LoadBearing_YN",
+        "value": "Y",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1jKZDATt0P_6o5$nT3PiuX",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1jKZDATt0P_6o5$nT3PiuX",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "1webckB7VjF5m1ghF4$nNk",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": false
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "No",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "1webckB7VjF5m1ghF4$nNk",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "EXISTING"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "Existing",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1webckB7VjF5m1ghF4$nNk",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1webckB7VjF5m1ghF4$nNk",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "1zxzVxCue4h_61YAsYA7Yp",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": true
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "Yes",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "1zxzVxCue4h_61YAsYA7Yp",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "EXISTING"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "Existing",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1zxzVxCue4h_61YAsYA7Yp",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "1zxzVxCue4h_61YAsYA7Yp",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "227fmb66Rs1Qht7XV8CUNJ",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": false
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "No",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "227fmb66Rs1Qht7XV8CUNJ",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "EXISTING"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "Existing",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "227fmb66Rs1Qht7XV8CUNJ",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "227fmb66Rs1Qht7XV8CUNJ",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_DoorCommon",
+        "prop_name": "FireRating",
+        "value": "EI60"
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "FR_Rating",
+        "value": "60 min",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-DR-0001"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-DR-0001",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallWidth",
+        "value": 900.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallHeight",
+        "value": 2100.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "none",
+        "attribute_name": "PredefinedType",
+        "value": "DOOR"
+      },
+      "damaged": {
+        "attribute_name": "PredefinedType",
+        "value": null
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "23TZEaY1wlLUri20jPCutN",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_DoorCommon",
+        "prop_name": "FireRating",
+        "value": "EI60"
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "FR_Rating",
+        "value": "60 min",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-DR-0004"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-DR-0004",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallWidth",
+        "value": 900.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallHeight",
+        "value": 2100.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "none",
+        "attribute_name": "PredefinedType",
+        "value": null
+      },
+      "damaged": {
+        "attribute_name": "PredefinedType",
+        "value": null
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "2q4LhrChFablXY03D9lpLb",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_DoorCommon",
+        "prop_name": "FireRating",
+        "value": "EI60"
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "FR_Rating",
+        "value": "60 min",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-DR-0002"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-DR-0002",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallWidth",
+        "value": 900.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallHeight",
+        "value": 2100.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "900x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "none",
+        "attribute_name": "PredefinedType",
+        "value": null
+      },
+      "damaged": {
+        "attribute_name": "PredefinedType",
+        "value": null
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "30a6xTzJg0mZ_PSmenxnX0",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "3QjC1$39LG_XjUXqhgZOjE",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "IsExternal",
+        "value": true
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Ext",
+        "value": "Yes",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "enum_to_text",
+      "global_id": "3QjC1$39LG_XjUXqhgZOjE",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "Status",
+        "value": "NEW"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Status",
+        "value": "New",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3QjC1$39LG_XjUXqhgZOjE",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3QjC1$39LG_XjUXqhgZOjE",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3jtOYhkWyF$8dGKX04$GN9",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3jtOYhkWyF$8dGKX04$GN9",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "property",
+        "pset_name": "Pset_DoorCommon",
+        "prop_name": "FireRating",
+        "value": "EI90"
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "FR_Rating",
+        "value": "90 min",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "moved_to_custom_pset",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "property",
+        "pset_name": "CPset_DemoProgramme",
+        "prop_name": "AssetTag",
+        "value": "NEOM-DR-0003"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "AssetTag_NEOM",
+        "value": "NEOM-DR-0003",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallWidth",
+        "value": 800.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "800x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "merged_dimensions",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "attribute",
+        "ifc_class": "IfcDoor",
+        "attribute_name": "OverallHeight",
+        "value": 2100.0
+      },
+      "damaged": {
+        "pset_name": "Dimensions",
+        "prop_name": "Size",
+        "value": "800x2100",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "none",
+        "attribute_name": "PredefinedType",
+        "value": "DOOR"
+      },
+      "damaged": {
+        "attribute_name": "PredefinedType",
+        "value": null
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Other",
+        "prop_name": "Workset",
+        "value": "Workset1",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3w7unk03SwTChS6QayUbPZ",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Phasing",
+        "prop_name": "Phase Created",
+        "value": "New Construction",
+        "source": "instance"
+      }
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "1zxzVxCue4h_61YAsYA7Yp",
+      "expected": {
+        "kind": "none",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "ThermalTransmittance",
+        "value": 0.35
+      },
+      "damaged": null
+    },
+    {
+      "type": "value_dropped",
+      "global_id": "3QjC1$39LG_XjUXqhgZOjE",
+      "expected": {
+        "kind": "none",
+        "pset_name": "Pset_WallCommon",
+        "prop_name": "ThermalTransmittance",
+        "value": 0.35
+      },
+      "damaged": null
+    },
+    {
+      "type": "housekeeping_added",
+      "global_id": "3jtOYhkWyF$8dGKX04$GN9",
+      "expected": {
+        "kind": "none"
+      },
+      "damaged": {
+        "pset_name": "Identity Data",
+        "prop_name": "Family",
+        "value": "Planter Box",
+        "source": "type"
+      }
+    },
+    {
+      "type": "class_in_name_only",
+      "global_id": "05xFw4CP5cMow1z$AFT9gd",
+      "expected": {
+        "kind": "class",
+        "ifc_class": "IfcUnitaryEquipment",
+        "predefined_type": "AIRCONDITIONINGUNIT"
+      },
+      "damaged": {
+        "ifc_class": "IfcBuildingElementProxy",
+        "pset_name": "Identity Data",
+        "prop_name": "Family",
+        "value": "Split AC 35kW",
+        "source": "type"
+      }
+    },
+    {
+      "type": "class_in_name_only",
+      "global_id": "0AFqOm5r82j24cPVNAcva6",
+      "expected": {
+        "kind": "class",
+        "ifc_class": "IfcUnitaryEquipment",
+        "predefined_type": "AIRCONDITIONINGUNIT"
+      },
+      "damaged": {
+        "ifc_class": "IfcBuildingElementProxy",
+        "pset_name": "Identity Data",
+        "prop_name": "Family",
+        "value": "Split AC 35kW",
+        "source": "type"
+      }
+    },
+    {
+      "type": "class_in_name_only",
+      "global_id": "1et8mEE3RDzsfeqcXw2hBs",
+      "expected": {
+        "kind": "class",
+        "ifc_class": "IfcUnitaryEquipment",
+        "predefined_type": "AIRCONDITIONINGUNIT"
+      },
+      "damaged": {
+        "ifc_class": "IfcBuildingElementProxy",
+        "pset_name": "Identity Data",
+        "prop_name": "Family",
+        "value": "Split AC 35kW",
+        "source": "type"
+      }
+    }
+  ]
+}
