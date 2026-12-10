@@ -33,3 +33,7 @@ The Docker Postgres maps to host port 5433 (`POSTGRES_PORT`), so it does not cla
 ## 2026-12-10: Optional answer key on upload
 
 SPEC §15.5 wants recall from `score.py` on the scorecard. `POST /programmes/:id/uploads` accepts an optional `answer_key` file. When present, Rails asks the worker's `/score` for recall and precision. Real files have no answer key, and the scorecard labels them as real-file results.
+
+## 2026-12-10: Windows CI cannot start the Linux containers
+
+SPEC §12 asks CI to run `./make.ps1 setup; ./make.ps1 test` on `windows-latest`. GitHub's Windows runners run only Windows containers, so the `pgvector/pgvector` and worker images cannot start there, and `setup` fails at `docker compose`. The Windows job stays in `ci.yml` to keep the wrappers honest, but it needs a self-hosted Windows runner with Docker Desktop (Linux containers) or WSL2 to pass. Actions are pinned to commit SHAs.
