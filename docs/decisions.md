@@ -89,3 +89,7 @@ Supersedes "No embeddings in the MVP". The worker embeds text locally with faste
 - Every IDS file is checked against `ids.xsd` by the worker before it is saved. If the worker is down, the upload returns 503 and nothing is saved.
 - The Claude drafter writes property and attribute requirements only. The worker's `/ids/build` also accepts entity and classification facets, so the drafter can be widened later.
 - Worker errors map to 503 `worker_unavailable` (unreachable), the worker's own 422 code, or 502 `worker_error`.
+
+## 2026-12-10: Windows CI is still red (open)
+
+On `windows-latest`, setup, `bundle install`, `npm ci`, `uv sync` and the pgvector `nmake` build all succeed, and `psql` can create the role. Then `bin/rails db:prepare` fails with "server closed the connection unexpectedly", and the failure diagnostics show the `postgresql-x64-17` service as **Stopped**: the server process exits when Rails connects. Disabling GSSAPI and SSL negotiation did not help. The next things to try: read the current server log (the step printed only the image's November log), start Postgres with `pg_ctl` instead of the service, or skip the pgvector build to see whether the new `vector.dll` is what makes the server exit. macOS (native Postgres) and Linux (Docker) are green, so the code itself runs on both.
