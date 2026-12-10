@@ -296,3 +296,60 @@ Multipart: `file` (the repaired IFC) and `answer_key` (the `answer_key.json` wri
 ```
 
 Damage `type` values: `moved_to_custom_pset`, `unit_changed`, `enum_to_text`, `merged_dimensions`, `class_in_name_only`, `housekeeping_added`, `reclassified_to_proxy`, `value_dropped`. `expected.kind` is `property`, `attribute`, `class` or `none` (for housekeeping and dropped values, which cannot be recovered and are excluded from recall).
+
+## 7. Batch 2 additions (2026-12-10)
+
+These extend sections 2 and 5. Existing fields and endpoints keep their shapes.
+
+### 7a. Reference index additions
+
+- `pset_index.json` records gain `definition_source`: `ifcopenshell` or `ifc4x-development`. When `IFC4.x-development/docs/properties/<letter>/<Name>.md` has a longer definition than IfcOpenShell, use it (SPEC §7d).
+- `bsdd_uri` is filled only where the concept exists in the bSDD IFC 4.3 dictionary (checked through the bSDD API at build time and cached under `data/reference/cache/`). Properties use the bSDD property URI for the property name. Never build a URI by pattern without checking it. `--skip-bsdd` leaves every `bsdd_uri` null.
+- `entities.json` `type_class` comes from `IFC4.x-development/schemas/mvd/GeneralUsage/ObjectTyping.csv` when the file is available, else from the `<Name>Type` naming rule. Each entity gains `type_class_source`: `object_typing_csv` or `naming_rule`.
+- Concepts present in `IFC4.x-development/schemas/*.uml` but missing from the IfcOpenShell templates are added with `source_note: "ifc4x-development-uml"` (SPEC §7b step 4). The build prints how many.
+- `data/reference/changes.json` (generated, gitignored) reports what changed in `IFC4.x-development` between the pinned ref and the latest `master`: `{ "pinned": "<sha>", "latest": "<sha>", "commits": n, "added": [...], "removed": [...], "changed": [...] }` at pset/property level. `REFERENCE_VERSION` gains `ifc4x_development_commit=<sha>`.
+- `data/reference/embeddings.json` (generated, gitignored): `{ "model": "BAAI/bge-small-en-v1.5", "dim": 384, "vectors": { "<concept uri>": [384 floats] } }` for every concept with a definition. Rails loads it in `reference:load`.
+
+### 7b. New and changed worker endpoints
+
+All need the bearer token, run in the isolated child process, and use the existing error shape.
+
+`POST /parse` adds `header.schema_check`:
+
+```json
+{ "file_schema": "IFC4X3_ADD2", "official_identifier": "IFC4X3_ADD2", "supported": true, "warnings": [] }
+```
+
+`official_identifier` comes from the `SCHEMA` line of the release's `IFC4X3_ADD2.exp` (downloaded by `make reference`, cached) for IFC4X3 files, and from IfcOpenShell's built-in schema names for IFC2X3 and IFC4. A file whose `FILE_SCHEMA` is an older 4.3 draft (for example `IFC4X3_RC4`) is accepted with a warning.
+
+`POST /validate` accepts an optional form field `bcf=true`. The response then adds `"bcf_b64": "<base64 BCF 2.1 zip>"`, built by ifctester's BCF reporter. Without the field the response is unchanged.
+
+`POST /ids/check`. Multipart `ids` (the IDS XML). Validates against IDS 1.0 `ids.xsd` with ifctester. Response `200`:
+
+```json
+{ "valid": true, "errors": [], "ifc_versions": ["IFC4X3_ADD2"],
+  "specifications": [ { "name": "Doors have a fire rating", "applicability": "IfcDoor", "requirements": ["Pset_DoorCommon.FireRating (IfcLabel) required"] } ] }
+```
+
+`valid: false` returns `200` with each schema error as a string in `errors`. It is not an HTTP error.
+
+`POST /ids/build`. JSON body, a structured rule set that Claude drafts (SPEC §11 stretch goal):
+
+```json
+{ "title": "Fire rating rules", "ifc_version": "IFC4X3_ADD2",
+  "specifications": [
+    { "name": "Every door needs a fire rating", "description": "…",
+      "applicability": { "entity": "IfcDoor", "predefined_type": null },
+      "requirements": [
+        { "facet": "property", "pset_name": "Pset_DoorCommon", "prop_name": "FireRating", "value_type": "IfcLabel", "cardinality": "required", "value": null },
+        { "facet": "attribute", "name": "OverallWidth", "cardinality": "required", "value": null }
+      ] } ] }
+```
+
+`facet` is `property`, `attribute`, `entity` or `classification`. `cardinality` is `required`, `optional` or `prohibited`. `value` is a string, a number or `null` (any value). The worker builds the IDS with ifctester's object model and validates it. Response `200`: `{ "xml": "<ids …>", "valid": true, "errors": [] }`. An unknown entity, pset or property returns `422 INVALID_IDS_DRAFT` with the name in the message.
+
+`POST /embed`. JSON `{ "texts": ["…", "…"] }`, at most 256 texts of at most 2,000 characters each. Response `{ "model": "BAAI/bge-small-en-v1.5", "dim": 384, "vectors": [[…], […]] }`. The model runs locally in the worker (fastembed, ONNX); no text leaves the machine. The Docker image downloads the model at build time.
+
+### 7c. Per-element classify
+
+`classify` targets now act per element. When the elements to reclassify share a type object with elements that stay (for example AC units and planters under one proxy type), the worker first moves the reclassified elements to a copy of the type, then reclassifies that copy and its elements. Elements that do not match keep the original type and class. `stats.types_split` counts the copies.

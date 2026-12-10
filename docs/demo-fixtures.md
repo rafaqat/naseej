@@ -70,3 +70,13 @@ Expected result: the pass rate rises from below 0.3 before repair to 1.0 after r
 When `ANTHROPIC_API_KEY` is empty, the backend's fake proposer answers from this file, keyed by `source_pset` + `source_prop`. Groups are formed per (source pset, source prop, source unit), as SPEC §8 step 3 says; `Identity Data.Family` appears only on proxies (AC units and planters), so one rule covers it. It returns the outcome and chain in the table above, a rationale, and these confidences: `Workset` 0.97, `Phase Created` 0.96, `Cooling_kW_Mfr` 0.93, `Status` 0.91, `Family` on proxies 0.88, `Size` 0.86, `AssetTag_NEOM` 0.82, `FR_Rating` 0.9, `Ext` 0.92, `LoadBearing_YN` 0.94. `Cooling_kW_Mfr` also carries a rank-2 alternative, `Pset_UnitaryEquipmentTypeAirConditioningUnit.LatentCoolingCapacity` at 0.31, so the review screen shows "choose an alternative". Any key not in the file gets `no_match`.
 
 With these numbers, bulk approve (≥ 0.9, not safety-critical) approves `Workset`, `Phase Created`, `Cooling_kW_Mfr` and `Status`. `FR_Rating`, `Ext` and `LoadBearing_YN` are safety-critical and need individual approval. `Family`, `Size` and `AssetTag_NEOM` are below 0.9 and need individual approval.
+
+## Recorded IDS drafts (`backend/config/ai/recorded_ids_drafts.json`)
+
+When `ANTHROPIC_API_KEY` is empty, the plain-language rule drafter answers from this file. It matches the owner's text case-insensitively after trimming and removing a final full stop. Any other text returns `503 AI_UNAVAILABLE` with the message "Set ANTHROPIC_API_KEY to draft rules from plain language."
+
+| text | structured draft (docs/contracts.md §7b `POST /ids/build`) |
+|---|---|
+| `Every door needs a fire rating` | one specification "Every door needs a fire rating": applicability `IfcDoor`; requirement property `Pset_DoorCommon.FireRating`, `IfcLabel`, required |
+| `External walls must say whether they are load bearing` | one specification: applicability `IfcWall`; requirements property `Pset_WallCommon.IsExternal` (`IfcBoolean`, value `true`, required) and `Pset_WallCommon.LoadBearing` (`IfcBoolean`, required) |
+| `AC units need a cooling capacity and an asset tag` | one specification: applicability `IfcUnitaryEquipment` predefined type `AIRCONDITIONINGUNIT`; requirements `Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity` (`IfcPowerMeasure`, required) and `CPset_DemoProgramme.AssetTag` (`IfcLabel`, required) |

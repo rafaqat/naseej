@@ -336,7 +336,7 @@ paths:
                   rule_sets: { type: array, items: { $ref: "#/components/schemas/RuleSet" } }
     post:
       operationId: createRuleSet
-      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one.
+      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details.
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
@@ -348,8 +348,141 @@ paths:
               properties:
                 file: { type: string, format: binary }
                 name: { type: string }
+          application/json:
+            schema:
+              type: object
+              required: [xml]
+              description: An approved draft from /programmes/{id}/rule_sets/draft.
+              properties:
+                xml: { type: string }
+                name: { type: string }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSet" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  /check_results/{id}/bcf:
+    get:
+      operationId: getCheckResultBcf
+      description: BCF 2.1 issues for one check result, when the check produced them (CheckResult.has_bcf).
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: BCF zip, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /programmes/{id}/rule_sets/draft:
+    post:
+      operationId: draftRuleSet
+      description: |
+        Owner or admin. Claude turns plain language into a structured rule set; the worker builds IDS from it and
+        validates it against ids.xsd. Nothing is saved. To keep it, POST the returned xml to /programmes/{id}/rule_sets.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string, maxLength: 4000, example: "Every door needs a fire rating" }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSetDraft" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+  /mapping_rules/{id}/promote:
+    post:
+      operationId: promoteMappingRule
+      description: Admin only. Makes an approved rule reusable across programmes (programme_id becomes null). Safety-critical rules cannot be promoted.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MappingRule" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  /admin/programmes:
+    get:
+      operationId: adminListProgrammes
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [programmes], properties: { programmes: { type: array, items: { $ref: "#/components/schemas/Programme" } } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: adminCreateProgramme
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProgrammeInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Programme" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/programmes/{id}:
+    patch:
+      operationId: adminUpdateProgramme
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProgrammeInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Programme" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/companies:
+    get:
+      operationId: adminListCompanies
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [companies], properties: { companies: { type: array, items: { $ref: "#/components/schemas/Company" } } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: adminCreateCompany
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CompanyInput" } } } }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Company" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/companies/{id}:
+    patch:
+      operationId: adminUpdateCompany
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/CompanyInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Company" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users:
+    get:
+      operationId: adminListUsers
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { type: object, required: [users], properties: { users: { type: array, items: { $ref: "#/components/schemas/User" } } } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: adminCreateUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/UserInput"
+                - type: object
+                  required: [email, name, role, company_id, password]
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /admin/users/{id}:
+    patch:
+      operationId: adminUpdateUser
+      description: Any subset of the fields. An admin cannot remove their own admin role.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/UserInput" } } } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/User" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: adminDeleteUser
+      description: Deletes the user and their sessions. Approvals keep the approver's name. An admin cannot delete themselves.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "204": { description: Deleted }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
 
@@ -382,6 +515,7 @@ components:
           properties:
             code: { type: string }
             message: { type: string }
+            details: { type: array, items: { type: string }, description: Optional list, e.g. IDS schema errors. }
 
     Role: { type: string, enum: [contractor, engineer, owner, admin] }
     UploadStatus: { type: string, enum: [queued, parsing, mapping, awaiting_review, repairing, checking, done, failed] }
@@ -452,6 +586,7 @@ components:
         stats: { $ref: "#/components/schemas/UploadStats" }
         has_repaired_file: { type: boolean }
         has_answer_key: { type: boolean }
+        schema_check: { oneOf: [ { $ref: "#/components/schemas/SchemaCheck" }, { type: "null" } ] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
 
@@ -540,7 +675,7 @@ components:
       required: [name, args]
       properties:
         name: { type: string, enum: [trim, parse_number, parse_bool, unit, enum_map, split, match, format] }
-        args: { type: object }
+        args: { type: object, additionalProperties: true }
     Target:
       type: object
       required: [concept, transforms]
@@ -636,6 +771,7 @@ components:
         failed: { type: integer }
         pass_rate: { type: number }
         specifications: { type: array, items: { $ref: "#/components/schemas/SpecificationResult" } }
+        has_bcf: { type: boolean }
     Scorecard:
       type: object
       required: [id, upload_id, company, file_name, created_at, recovered_props, auto_recovered_props, unmapped_props, reclassified_elements, score, is_generated]
@@ -664,4 +800,50 @@ components:
         name: { type: string }
         active: { type: boolean }
         specification_count: { type: integer }
+        specifications: { type: array, items: { $ref: "#/components/schemas/IdsSpecificationSummary" } }
         created_at: { type: string, format: date-time }
+
+    SchemaCheck:
+      type: object
+      required: [file_schema, supported, warnings]
+      properties:
+        file_schema: { type: string }
+        official_identifier: { type: [string, "null"] }
+        supported: { type: boolean }
+        warnings: { type: array, items: { type: string } }
+    IdsSpecificationSummary:
+      type: object
+      required: [name, applicability, requirements]
+      properties:
+        name: { type: string }
+        applicability: { type: string }
+        requirements: { type: array, items: { type: string } }
+    RuleSetDraft:
+      type: object
+      required: [text, xml, valid, errors, specifications]
+      properties:
+        text: { type: string }
+        xml: { type: string }
+        valid: { type: boolean }
+        errors: { type: array, items: { type: string } }
+        specifications: { type: array, items: { $ref: "#/components/schemas/IdsSpecificationSummary" } }
+        proposed_by: { type: string, enum: [ai, fake] }
+    ProgrammeInput:
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: string }
+        code: { type: string, pattern: "^[A-Za-z][A-Za-z0-9]{1,40}$" }
+    CompanyInput:
+      type: object
+      properties:
+        name: { type: string }
+        kind: { type: string, enum: [contractor, owner, pmc] }
+    UserInput:
+      type: object
+      properties:
+        email: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        company_id: { type: string, format: uuid }
+        password: { type: string, minLength: 10 }
