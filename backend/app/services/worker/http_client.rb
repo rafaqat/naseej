@@ -33,8 +33,22 @@ module Worker
       post_multipart("/repair", [ ifc_part(file, filename), [ "plan", plan.to_json ] ])
     end
 
-    def validate(file, filename:, ids:)
-      post_multipart("/validate", [ ifc_part(file, filename), [ "ids", ids, { filename: "rules.ids", content_type: "application/xml" } ] ])
+    def validate(file, filename:, ids:, bcf: false)
+      parts = [ ifc_part(file, filename), ids_part(ids) ]
+      parts << [ "bcf", "true" ] if bcf
+      post_multipart("/validate", parts)
+    end
+
+    def ids_check(xml)
+      post_multipart("/ids/check", [ ids_part(xml) ])
+    end
+
+    def ids_build(draft)
+      post_json("/ids/build", draft)
+    end
+
+    def embed(texts)
+      post_json("/embed", { texts: texts })
     end
 
     def score(file, filename:, answer_key:)
@@ -44,6 +58,10 @@ module Worker
     private
       def ifc_part(file, filename)
         [ "file", file, { filename: filename, content_type: "application/octet-stream" } ]
+      end
+
+      def ids_part(xml)
+        [ "ids", xml, { filename: "rules.ids", content_type: "application/xml" } ]
       end
 
       def post_multipart(path, parts)

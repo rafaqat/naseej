@@ -2,6 +2,7 @@ import { ArrowRight, FlaskConical, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useScorecards } from '../api/queries'
 import type { Scorecard } from '../api/types'
+import { BcfLinks } from '../components/CheckResults'
 import { EmptyState, ErrorNote, Loading, PageHeader, useFormatters } from '../components/ui'
 import { useWorkspace } from '../session'
 
@@ -114,6 +115,7 @@ function CompanyScorecards({ cards }: { cards: Scorecard[] }) {
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.unmapped')}</th>
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.reclassified')}</th>
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.score')}</th>
+              <th className="px-3 py-2 text-start font-semibold">{t('scorecards.bcf')}</th>
             </tr>
           </thead>
           <tbody>
@@ -157,6 +159,9 @@ function CompanyScorecards({ cards }: { cards: Scorecard[] }) {
                 <td className="px-3 py-3 text-end tabular-nums">{card.reclassified_elements}</td>
                 <td className="px-3 py-3 text-end font-semibold tabular-nums">
                   {Math.round(card.score)}
+                </td>
+                <td className="px-3 py-3">
+                  <BcfLinks uploadId={card.upload_id} fileName={card.file_name} />
                 </td>
               </tr>
             ))}

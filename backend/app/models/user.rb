@@ -10,6 +10,7 @@ class User < ApplicationRecord
   validates :email_address, presence: true, uniqueness: true
   validates :name, presence: true
   validates :role, inclusion: { in: ROLES }
+  validates :password, length: { minimum: 10 }, allow_nil: true
 
   ROLES.each { |r| define_method(:"#{r}?") { role == r } }
 

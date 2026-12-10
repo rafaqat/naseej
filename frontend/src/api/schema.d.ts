@@ -304,12 +304,167 @@ export interface paths {
         };
         get: operations["listRuleSets"];
         put?: never;
-        /** @description Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. */
+        /** @description Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved. */
         post: operations["createRuleSet"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/check_results/{id}/bcf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description BCF 2.1 issues for one check result, when the check produced them (CheckResult.has_bcf). */
+        get: operations["getCheckResultBcf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/programmes/{id}/rule_sets/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Owner or admin. Claude turns plain language into a structured rule set; the worker builds IDS from it and
+         *     validates it against ids.xsd. Nothing is saved. To keep it, POST the returned xml to /programmes/{id}/rule_sets.
+         *     Errors: 503 AI_UNAVAILABLE (no API key and the text is not a recorded demo draft, or Claude is unreachable),
+         *     503 worker_unavailable, 422 INVALID_IDS_DRAFT (the worker found an unknown entity, pset or property),
+         *     422 draft_failed (Claude gave no usable rule set), 422 text_too_long.
+         */
+        post: operations["draftRuleSet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mapping_rules/{id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Admin only. Makes an approved rule reusable across programmes (programme_id becomes null). Safety-critical rules cannot be promoted. */
+        post: operations["promoteMappingRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/programmes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminListProgrammes"];
+        put?: never;
+        post: operations["adminCreateProgramme"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/programmes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["adminUpdateProgramme"];
+        trace?: never;
+    };
+    "/admin/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminListCompanies"];
+        put?: never;
+        post: operations["adminCreateCompany"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/companies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["adminUpdateCompany"];
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["adminListUsers"];
+        put?: never;
+        post: operations["adminCreateUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Deletes the user and their sessions. Approvals keep the approver's name. An admin cannot delete themselves. */
+        delete: operations["adminDeleteUser"];
+        options?: never;
+        head?: never;
+        /** @description Any subset of the fields. An admin cannot remove their own admin role. */
+        patch: operations["adminUpdateUser"];
         trace?: never;
     };
 }
@@ -320,6 +475,8 @@ export interface components {
             error: {
                 code: string;
                 message: string;
+                /** @description Optional list */
+                details?: string[];
             };
         };
         /** @enum {string} */
@@ -373,6 +530,8 @@ export interface components {
             elements_changed?: number;
             elements_reclassified?: number;
             properties_written?: number;
+            /** @description Repair operations the worker skipped (for example a transform found no match). */
+            skipped_count?: number;
         };
         Upload: {
             /** Format: uuid */
@@ -392,6 +551,7 @@ export interface components {
             stats: components["schemas"]["UploadStats"];
             has_repaired_file: boolean;
             has_answer_key?: boolean;
+            schema_check?: components["schemas"]["SchemaCheck"] | null;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -468,9 +628,13 @@ export interface components {
             prop_name?: string | null;
             value_type?: string | null;
             unit_kind?: string | null;
+            /** @description SI symbol of unit_kind, e.g. W */
+            si_unit?: string | null;
             allowed_values?: string[] | null;
             definition?: string | null;
             doc_url?: string | null;
+            /** @description Documentation page of the property set */
+            set_doc_url?: string | null;
             bsdd_uri?: string | null;
             /** @description True for programme extensions. Show a "not standard" label. */
             is_extension: boolean;
@@ -479,7 +643,9 @@ export interface components {
         Transform: {
             /** @enum {string} */
             name: "trim" | "parse_number" | "parse_bool" | "unit" | "enum_map" | "split" | "match" | "format";
-            args: Record<string, unknown>;
+            args: {
+                [key: string]: unknown;
+            };
         };
         Target: {
             concept: components["schemas"]["Concept"];
@@ -566,6 +732,7 @@ export interface components {
             failed: number;
             pass_rate: number;
             specifications: components["schemas"]["SpecificationResult"][];
+            has_bcf?: boolean;
         };
         Scorecard: {
             /** Format: uuid */
@@ -598,8 +765,47 @@ export interface components {
             name: string;
             active: boolean;
             specification_count?: number;
+            specifications?: components["schemas"]["IdsSpecificationSummary"][];
             /** Format: date-time */
             created_at: string;
+        };
+        SchemaCheck: {
+            file_schema: string;
+            official_identifier?: string | null;
+            supported: boolean;
+            warnings: string[];
+        };
+        IdsSpecificationSummary: {
+            name: string;
+            applicability: string;
+            requirements: string[];
+        };
+        RuleSetDraft: {
+            text: string;
+            xml: string;
+            valid: boolean;
+            errors: string[];
+            specifications: components["schemas"]["IdsSpecificationSummary"][];
+            /** @enum {string} */
+            proposed_by?: "ai" | "fake";
+        };
+        ProgrammeInput: {
+            name?: string;
+            description?: string;
+            code?: string;
+        };
+        CompanyInput: {
+            name?: string;
+            /** @enum {string} */
+            kind?: "contractor" | "owner" | "pmc";
+        };
+        UserInput: {
+            email?: string;
+            name?: string;
+            role?: components["schemas"]["Role"];
+            /** Format: uuid */
+            company_id?: string;
+            password?: string;
         };
     };
     responses: {
@@ -669,6 +875,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Error"];
+            429: components["responses"]["Error"];
         };
     };
     deleteSession: {
@@ -792,6 +999,7 @@ export interface operations {
                     "application/json": components["schemas"]["Upload"];
                 };
             };
+            403: components["responses"]["Error"];
             413: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
@@ -872,6 +1080,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["Error"];
         };
     };
     listCheckResults: {
@@ -896,6 +1105,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["Error"];
         };
     };
     getElement: {
@@ -943,6 +1153,7 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["Error"];
         };
     };
     listMappingRules: {
@@ -1080,6 +1291,7 @@ export interface operations {
                     };
                 };
             };
+            403: components["responses"]["Error"];
         };
     };
     searchConcepts: {
@@ -1175,6 +1387,10 @@ export interface operations {
                     file: string;
                     name?: string;
                 };
+                "application/json": {
+                    xml: string;
+                    name?: string;
+                };
             };
         };
         responses: {
@@ -1187,6 +1403,342 @@ export interface operations {
                     "application/json": components["schemas"]["RuleSet"];
                 };
             };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    getCheckResultBcf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description BCF zip */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    draftRuleSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example Every door needs a fire rating */
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleSetDraft"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            502: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    promoteMappingRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingRule"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminListProgrammes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        programmes: components["schemas"]["Programme"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    adminCreateProgramme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Programme"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminUpdateProgramme: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgrammeInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Programme"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminListCompanies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        companies: components["schemas"]["Company"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    adminCreateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyInput"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminUpdateCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Company"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminListUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        users: components["schemas"]["User"][];
+                    };
+                };
+            };
+            403: components["responses"]["Error"];
+        };
+    };
+    adminCreateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserInput"] & Record<string, unknown>;
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminDeleteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    adminUpdateUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            403: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
     };

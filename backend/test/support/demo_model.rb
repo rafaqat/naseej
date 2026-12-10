@@ -23,7 +23,8 @@ module DemoModel
     counts[:slabs].times { |i| elements << slab(prefix, i + 1) }
     {
       "header" => { "schema" => "IFC4X3", "schema_identifier" => "IFC4X3_ADD2", "originating_system" => "Autodesk Revit 2025 (ENU)",
-                    "application" => "Revit", "authoring_tool" => "Autodesk Revit 2025 (ENU)", "file_name" => file_name },
+                    "application" => "Revit", "authoring_tool" => "Autodesk Revit 2025 (ENU)", "file_name" => file_name,
+                    "schema_check" => { "file_schema" => "IFC4X3_ADD2", "official_identifier" => "IFC4X3_ADD2", "supported" => true, "warnings" => [] } },
       "elements" => elements,
       "stats" => { "element_count" => elements.size }
     }

@@ -1,7 +1,8 @@
-# Loads the generated reference index (docs/contracts.md §2) into concepts. Upserts by uri, so it can
+# Loads the generated reference index (docs/contracts.md §2, §7a) into concepts. Upserts by uri, so it can
 # run any number of times.
 class ReferenceLoader
   class Missing < StandardError; end
+  class Invalid < StandardError; end
 
   SKIPPED_PREDEFINED_TYPES = %w[USERDEFINED NOTDEFINED].freeze
   COLUMNS = %i[uri source kind name label ifc_class attribute_name predefined_type pset_name prop_name set_kind
@@ -22,7 +23,39 @@ class ReferenceLoader
     rows.group_by { |r| r[:kind] }.transform_values(&:size)
   end
 
+  # Loads embeddings.json into concepts.embedding and returns how many concepts got a vector, or nil when
+  # the file does not exist. Standard concepts missing from the file lose their old vector.
+  def load_embeddings
+    path = @dir.join("embeddings.json")
+    return nil unless path.exist?
+
+    data = JSON.parse(path.read)
+    unless data["dim"] == QueryEmbedding::DIMENSIONS
+      raise Invalid, "#{path}: dim is #{data["dim"].inspect}, expected #{QueryEmbedding::DIMENSIONS}"
+    end
+    Concept.transaction do
+      Concept.standard.where.not(embedding: nil).update_all(embedding: nil)
+      data.fetch("vectors").each_slice(500).sum { |slice| update_embeddings(slice) }
+    end
+  end
+
   private
+    def update_embeddings(slice)
+      rows = slice.map do |uri, vector|
+        unless vector.is_a?(Array) && vector.size == QueryEmbedding::DIMENSIONS && vector.all? { |x| x.is_a?(Numeric) && x.to_f.finite? }
+          raise Invalid, "embedding for #{uri} is not #{QueryEmbedding::DIMENSIONS} finite numbers"
+        end
+        Concept.sanitize_sql_array([ "(?, ?)", uri, "[#{vector.join(",")}]" ])
+      end
+      Concept.with_connection do |connection|
+        connection.exec_update(<<~SQL.squish)
+          UPDATE concepts SET embedding = v.embedding::vector
+          FROM (VALUES #{rows.join(",")}) AS v(uri, embedding)
+          WHERE concepts.uri = v.uri AND concepts.programme_id IS NULL
+        SQL
+      end
+    end
+
     def read(name)
       path = @dir.join(name)
       raise Missing, "#{path} not found: run make reference first" unless path.exist?

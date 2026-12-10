@@ -14,14 +14,14 @@ module ApiJson
     programme.slice(:id, :name, :description, :code).symbolize_keys
   end
 
-  def upload(upload)
-    stats = upload.stats.merge("pending_review_count" => upload.pending_review_count)
+  def upload(upload, pending_review_count: upload.pending_review_count)
+    stats = upload.stats.merge("pending_review_count" => pending_review_count)
     {
       id: upload.id, programme_id: upload.programme_id, company: company(upload.company),
-      uploaded_by: upload.uploaded_by.name, file_name: upload.file_name, ifc_schema: upload.ifc_schema,
+      uploaded_by: upload.uploaded_by_name, file_name: upload.file_name, ifc_schema: upload.ifc_schema,
       authoring_tool: upload.authoring_tool, source_tool: upload.source_tool, status: upload.status,
       error: upload.error, stats: stats, has_repaired_file: upload.repaired_file.attached?,
-      has_answer_key: upload.answer_key.attached?, created_at: upload.created_at, updated_at: upload.updated_at
+      has_answer_key: upload.answer_key.attached?, schema_check: upload.schema_check, created_at: upload.created_at, updated_at: upload.updated_at
     }
   end
 
@@ -71,7 +71,7 @@ module ApiJson
       id: rule.id, source: rule.source_key, outcome: rule.outcome,
       targets: rule.resolved_targets(concepts).map { |t| { concept: concept(t[:concept]), transforms: t[:transforms] } },
       status: rule.status, confidence: rule.confidence, rationale: rule.rationale, safety_critical: rule.safety_critical,
-      proposed_by: rule.proposed_by, approved_by: rule.approved_by&.name, approved_at: rule.approved_at,
+      proposed_by: rule.proposed_by, approved_by: rule.approved_by_name, approved_at: rule.approved_at,
       programme_id: rule.programme_id, times_applied: times_applied
     }
   end
@@ -80,7 +80,8 @@ module ApiJson
     {
       id: result.id, phase: result.phase, rule_set: { id: result.rule_set.id, name: result.rule_set.name },
       passed: result.passed, failed: result.failed, pass_rate: result.pass_rate,
-      specifications: result.specifications.map { |s| s.slice("name", "status", "applicable", "passed", "failed") }
+      specifications: result.specifications.map { |s| s.slice("name", "status", "applicable", "passed", "failed") },
+      has_bcf: result.bcf.attached?
     }
   end
 
@@ -92,6 +93,6 @@ module ApiJson
   end
 
   def rule_set(rule_set)
-    rule_set.slice(:id, :name, :active, :specification_count, :created_at).symbolize_keys
+    rule_set.slice(:id, :name, :active, :specification_count, :specifications, :created_at).symbolize_keys
   end
 end

@@ -31,8 +31,17 @@ ids_path = Rails.root.join("..", "data", "ids", "demo_programme.ids")
 if ids_path.exist?
   rule_set = programme.rule_sets.find_or_initialize_by(name: "Demo programme rules")
   xml = ids_path.read
-  rule_set.specification_count = RuleSet.count_specifications(xml)
-  rule_set.ids_file.attach(io: StringIO.new(xml), filename: "demo_programme.ids", content_type: "application/xml", identify: false)
+  specifications =
+    begin
+      check = Integrations.worker.ids_check(xml)
+      puts "Warning: the worker finds #{ids_path.basename} invalid: #{Array(check["errors"]).join("; ")}" unless check["valid"]
+      RuleSet.summaries(check)
+    rescue Worker::Error => e
+      puts "Rule set saved without specification summaries (#{e.message}). Run db:seed again with the worker up."
+      []
+    end
+  rule_set.attach_ids(xml, filename: "demo_programme.ids", specifications: specifications)
+  rule_set.specification_count = RuleSet.count_specifications(xml) if specifications.empty?
   rule_set.save!
   rule_set.activate!
   puts "Seeded rule set 'Demo programme rules' with #{rule_set.specification_count} specifications."

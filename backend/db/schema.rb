@@ -10,11 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
   enable_extension "pgcrypto"
+  enable_extension "vector"
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
@@ -95,6 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
     t.virtual "definition_tsv", type: :tsvector, as: "to_tsvector('english'::regconfig, COALESCE(definition, ''::text))", stored: true
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.vector "embedding", limit: 384
     t.index ["applicable_classes"], name: "index_concepts_on_applicable_classes", using: :gin
     t.index ["definition_tsv"], name: "index_concepts_on_definition_tsv", using: :gin
     t.index ["ifc_class"], name: "index_concepts_on_ifc_class"
@@ -169,6 +171,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
     t.datetime "approved_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "approved_by_name"
     t.index ["approved_by_id"], name: "index_mapping_rules_on_approved_by_id"
     t.index ["programme_id"], name: "index_mapping_rules_on_programme_id"
     t.index ["source_pset", "source_prop", "source_unit", "source_tool", "source_manufacturer", "applies_to_ifc_class"], name: "index_mapping_rules_on_source_key"
@@ -207,6 +210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
     t.integer "specification_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "specifications", default: [], null: false
     t.index ["programme_id"], name: "index_rule_sets_on_programme_id"
   end
 
@@ -392,7 +396,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
   create_table "uploads", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "programme_id", null: false
     t.uuid "company_id", null: false
-    t.uuid "uploaded_by_id", null: false
+    t.uuid "uploaded_by_id"
     t.string "file_name", null: false
     t.string "ifc_schema"
     t.string "authoring_tool"
@@ -402,6 +406,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
     t.jsonb "stats", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "schema_check"
+    t.string "uploaded_by_name", null: false
     t.index ["company_id"], name: "index_uploads_on_company_id"
     t.index ["programme_id"], name: "index_uploads_on_programme_id"
     t.index ["uploaded_by_id"], name: "index_uploads_on_uploaded_by_id"
@@ -431,7 +437,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
   add_foreign_key "mapping_proposals", "mapping_rules", on_delete: :cascade
   add_foreign_key "mapping_proposals", "uploads", on_delete: :cascade
   add_foreign_key "mapping_rules", "programmes"
-  add_foreign_key "mapping_rules", "users", column: "approved_by_id"
+  add_foreign_key "mapping_rules", "users", column: "approved_by_id", on_delete: :nullify
   add_foreign_key "property_values", "elements", on_delete: :cascade
   add_foreign_key "rule_sets", "programmes"
   add_foreign_key "scorecards", "companies"
@@ -447,6 +453,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_130830) do
   add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "uploads", "companies"
   add_foreign_key "uploads", "programmes"
-  add_foreign_key "uploads", "users", column: "uploaded_by_id"
+  add_foreign_key "uploads", "users", column: "uploaded_by_id", on_delete: :nullify
   add_foreign_key "users", "companies"
 end

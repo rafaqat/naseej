@@ -4,7 +4,7 @@ class Upload < ApplicationRecord
 
   belongs_to :programme
   belongs_to :company
-  belongs_to :uploaded_by, class_name: "User"
+  belongs_to :uploaded_by, class_name: "User", optional: true
   has_many :elements, dependent: :delete_all
   has_many :property_values, through: :elements
   has_many :mapping_proposals, dependent: :delete_all
@@ -19,6 +19,9 @@ class Upload < ApplicationRecord
 
   validates :status, inclusion: { in: STATUSES }
   validates :ifc_schema, inclusion: { in: SCHEMAS }, allow_nil: true
+
+  before_validation(on: :create) { self.uploaded_by_name ||= uploaded_by&.name }
+  validates :uploaded_by_name, presence: true
 
   scope :visible_to, ->(user) { user.contractor? ? where(company_id: user.company_id) : all }
 
@@ -36,6 +39,11 @@ class Upload < ApplicationRecord
 
   def pending_review_count
     proposed_rules.where(status: "proposed").distinct.count
+  end
+
+  def self.pending_review_counts(upload_ids)
+    MappingProposal.joins(:mapping_rule).where(upload_id: upload_ids, mapping_rules: { status: "proposed" })
+      .group(:upload_id).distinct.count(:mapping_rule_id)
   end
 
   # Moves an upload out of review once no linked rule is still proposed. The conditional update makes

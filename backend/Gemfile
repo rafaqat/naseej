@@ -41,6 +41,9 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
 end
 
+# Active Record type, schema dump and dimension checks for the pgvector concept embeddings (SPEC §6, §8 step 3)
+gem "neighbor"
+
 # Official Claude SDK for the AI mapping proposer (SPEC §4, §8 step 3)
 gem "anthropic"
 

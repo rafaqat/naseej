@@ -3,12 +3,22 @@
 class FakeWorker
   REPAIRED_MARK = "/* repaired by FakeWorker */".freeze
 
-  attr_reader :requests
-  attr_accessor :parse_error
+  BCF = "PK fake bcf zip".b.freeze
+  DIMENSIONS = 384
+
+  attr_reader :requests, :embeddings
+  attr_accessor :parse_error, :embed_error
 
   def initialize
     @requests = Hash.new { |h, k| h[k] = [] }
     @parsed = {}
+    @built = {}
+    @embeddings = {}
+  end
+
+  # A unit vector along one axis; texts without a set vector point along the last axis.
+  def self.axis(index)
+    Array.new(DIMENSIONS, 0.0).tap { |v| v[index] = 1.0 }
   end
 
   def parse(file, filename:)
@@ -50,9 +60,9 @@ class FakeWorker
     }
   end
 
-  def validate(file, filename:, ids:)
+  def validate(file, filename:, ids:, bcf: false)
     repaired = file.read.include?(REPAIRED_MARK)
-    @requests[:validate] << { repaired: repaired, ids: ids }
+    @requests[:validate] << { repaired: repaired, ids: ids, bcf: bcf }
     elements = @parsed.fetch(filename, {}).values
     failures = repaired ? [] : elements.select { |e| e["ifc_class"] == "IfcDoor" }.map { |e| { "global_id" => e["global_id"], "ifc_class" => "IfcDoor", "reason" => "The property set does not exist" } }
     applicable = elements.count { |e| e["ifc_class"] == "IfcDoor" }
@@ -64,8 +74,38 @@ class FakeWorker
           "failed" => failures.size, "failures" => failures },
         { "name" => "Slabs declare load bearing", "status" => true, "applicable" => 1, "passed" => 1, "failed" => 0, "failures" => [] }
       ],
-      "report" => { "title" => "fake" }
+      "report" => { "title" => "fake" },
+      **(bcf ? { "bcf_b64" => Base64.strict_encode64(BCF) } : {})
     }
+  end
+
+  def ids_check(xml)
+    @requests[:ids_check] << xml
+    return @built.fetch(xml) if @built.key?(xml)
+    names = xml.scan(/<(?:\w+:)?specification\b[^>]*\bname="([^"]*)"/).flatten
+    valid = xml.match?(/<(\w+:)?ids[\s>]/) && names.any?
+    { "valid" => valid, "errors" => valid ? [] : [ "1:0: Element 'html': No matching global declaration available for the validation root." ],
+      "ifc_versions" => [ "IFC4X3_ADD2" ],
+      "specifications" => names.map { |n| { "name" => n, "applicability" => "IfcDoor", "requirements" => [] } } }
+  end
+
+  def ids_build(draft)
+    draft = draft.deep_stringify_keys
+    @requests[:ids_build] << draft
+    specs = draft.fetch("specifications")
+    xml = %(<ids:ids xmlns:ids="http://standards.buildingsmart.org/IDS"><ids:info><ids:title>#{ERB::Util.h(draft["title"])}</ids:title></ids:info><ids:specifications>) +
+      specs.map { |s| %(<ids:specification name="#{ERB::Util.h(s["name"])}" ifcVersion="#{draft["ifc_version"]}"/>) }.join +
+      "</ids:specifications></ids:ids>"
+    @built[xml] = { "valid" => true, "errors" => [], "ifc_versions" => [ draft["ifc_version"] ],
+                    "specifications" => specs.map { |s| summary(s) } }
+    { "xml" => xml, "valid" => true, "errors" => [] }
+  end
+
+  def embed(texts)
+    @requests[:embed] << texts
+    raise embed_error if embed_error
+    { "model" => "BAAI/bge-small-en-v1.5", "dim" => DIMENSIONS,
+      "vectors" => texts.map { |t| embeddings.fetch(t) { self.class.axis(DIMENSIONS - 1) } } }
   end
 
   def score(file, filename:, answer_key:)
@@ -74,6 +114,15 @@ class FakeWorker
   end
 
   private
+    def summary(spec)
+      applicability = spec["applicability"].values_at("entity", "predefined_type").compact.join(".")
+      requirements = spec["requirements"].map do |r|
+        name = r["facet"] == "property" ? "#{r["pset_name"]}.#{r["prop_name"]} (#{r["value_type"]})" : r["name"]
+        "#{name} #{r["cardinality"]}"
+      end
+      { "name" => spec["name"], "applicability" => applicability, "requirements" => requirements }
+    end
+
     def source_value(filename, op)
       element = @parsed.fetch(filename).fetch(op[:global_id])
       element["properties"].find { |p| p["pset_name"] == op[:source][:pset_name] && p["prop_name"] == op[:source][:prop_name] }&.dig("value")

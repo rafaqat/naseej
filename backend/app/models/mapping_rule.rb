@@ -45,9 +45,25 @@ class MappingRule < ApplicationRecord
       affected = siblings.where(status: "proposed").pluck(:id)
       siblings.where(status: "proposed").update_all(status: "rejected", updated_at: Time.current)
       siblings.where(status: "approved").update_all(status: "superseded", updated_at: Time.current)
-      update!(status: "approved", approved_by: by, approved_at: Time.current)
+      update!(status: "approved", approved_by: by, approved_by_name: by.name, approved_at: Time.current)
     end
     release_uploads([ id, *affected ])
+    self
+  end
+
+  # Makes an approved rule reusable in every programme (SPEC §6: programme_id null). Safety-critical rules
+  # and rules that write programme extensions stay in their programme. The rule replaces any global rule
+  # with the same source key.
+  def promote!
+    raise NotReviewable, "only an approved rule can be promoted" unless approved?
+    raise NotReviewable, "a safety-critical rule stays in the programme that approved it" if safety_critical
+    raise NotReviewable, "a rule that writes programme extensions stays in its programme" if Concept.where(id: concept_ids).where.not(programme_id: nil).exists?
+    raise NotReviewable, "the rule is already global" if programme_id.nil?
+    transaction do
+      MappingRule.with_source_key(source_key).where(programme_id: nil, status: "approved")
+        .update_all(status: "superseded", updated_at: Time.current)
+      update!(programme_id: nil)
+    end
     self
   end
 

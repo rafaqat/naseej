@@ -4,7 +4,7 @@ module ReviewQueue
   module_function
 
   def call(programme)
-    rules = MappingRule.where(programme: programme, status: "proposed").includes(:approved_by).to_a
+    rules = MappingRule.where(programme: programme, status: "proposed").to_a
     return [] if rules.empty?
 
     proposals = MappingProposal.where(mapping_rule_id: rules.map(&:id)).order(:created_at).to_a.group_by(&:mapping_rule_id)

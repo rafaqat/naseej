@@ -1,10 +1,10 @@
 module Api
   module V1
     class MappingRulesController < ApplicationController
-      before_action :require_reviewer, except: :index
+      before_action :require_reviewer, except: %i[index promote]
 
       def index
-        rules = MappingRule.includes(:approved_by).order(updated_at: :desc)
+        rules = MappingRule.order(updated_at: :desc)
         rules = rules.where(status: params[:status]) if params[:status].present?
         rules = rules.where(status: "approved") unless current_user.can_see_review_queue?
         rules = rules.where(programme_id: [ nil, params[:programme_id] ]) if params[:programme_id].present?
@@ -32,6 +32,11 @@ module Api
 
       def reject
         render json: ApiJson.mapping_rule(MappingRule.find(params[:id]).reject!)
+      end
+
+      def promote
+        authorize!(current_user.admin?, "Only admins make rules reusable across programmes.")
+        render json: ApiJson.mapping_rule(MappingRule.find(params[:id]).promote!)
       end
 
       # Approves rank-1 proposals at or above the threshold. Safety-critical rules always need a named,

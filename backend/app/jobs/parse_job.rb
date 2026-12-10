@@ -18,7 +18,7 @@ class ParseJob < PipelineJob
       values.each_slice(5_000) { |slice| PropertyValue.insert_all!(slice) }
 
       upload.update!(
-        ifc_schema: header["schema"], authoring_tool: header["authoring_tool"],
+        ifc_schema: header["schema"], authoring_tool: header["authoring_tool"], schema_check: header["schema_check"],
         source_tool: SourceTool.normalise(header["originating_system"], header["application"], header["authoring_tool"]),
         stats: {
           "element_count" => rows.size, "property_count" => values.size,

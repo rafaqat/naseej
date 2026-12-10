@@ -16,6 +16,7 @@ import {
   formatValue,
   useFormatters,
 } from '../components/ui'
+import { CheckResultList } from '../components/CheckResults'
 import { STATUS_COLOUR, STATUS_ORDER } from '../viewer/colours'
 
 const IfcViewer = lazy(() => import('../viewer/IfcViewer'))
@@ -161,6 +162,15 @@ export function ModelScreen() {
           )}
         </section>
       </div>
+
+      {upload.data && (
+        <section className="mt-8" aria-labelledby="checks-title" data-testid="check-results">
+          <h2 id="checks-title" className="mb-2 text-lg font-bold">
+            {t('model.checks')}
+          </h2>
+          <CheckResultList uploadId={id} fileName={upload.data.file_name} />
+        </section>
+      )}
 
       <section className="mt-8" aria-live="polite">
         {selectedElement ? (

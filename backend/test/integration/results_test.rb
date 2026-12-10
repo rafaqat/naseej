@@ -82,4 +82,34 @@ class ResultsTest < ActionDispatch::IntegrationTest
     get api_v1_programme_scorecards_path(programmes(:demo))
     assert_equal [], json["scorecards"]
   end
+
+  test "each check stores the worker's BCF, downloadable with the same access as the upload" do
+    assert @worker.requests[:validate].all? { |r| r[:bcf] }, "CheckJob asks for BCF"
+    sign_in_as users(:contractor_a)
+    get api_v1_upload_check_results_path(@upload)
+    json["check_results"].each { |c| assert_schema("CheckResult", c) }
+    assert_equal [ true, true ], json["check_results"].map { |c| c["has_bcf"] }
+
+    result = @upload.check_results.find_by!(phase: "before_repair")
+    get bcf_api_v1_check_result_path(result)
+    assert_response :ok
+    assert_equal FakeWorker::BCF, response.body.b
+    assert_match(/attachment; filename="contractor_a.before_repair.bcf"/, response.headers["Content-Disposition"])
+
+    sign_in_as users(:contractor_b)
+    get bcf_api_v1_check_result_path(result)
+    assert_response :not_found
+
+    result.bcf.purge
+    sign_in_as users(:engineer)
+    get bcf_api_v1_check_result_path(result)
+    assert_equal [ 404, "not_found" ], [ response.status, json.dig("error", "code") ]
+  end
+
+  test "the upload shows the worker's schema check from the parse header" do
+    sign_in_as users(:contractor_a)
+    get api_v1_upload_path(@upload)
+    assert_schema("Upload", json)
+    assert_equal({ "file_schema" => "IFC4X3_ADD2", "official_identifier" => "IFC4X3_ADD2", "supported" => true, "warnings" => [] }, json["schema_check"])
+  end
 end

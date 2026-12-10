@@ -62,4 +62,39 @@ describe('UploadsScreen', () => {
     expect(await screen.findByText('No uploads yet.')).toBeInTheDocument()
     expect(screen.queryByTestId('upload-submit')).toBeNull()
   })
+
+  it('shows the schema check warnings of an upload', async () => {
+    const a: Upload = {
+      ...upload('a', 'draft_schema.ifc', 'done', {}),
+      schema_check: {
+        file_schema: 'IFC4X3_RC4',
+        official_identifier: 'IFC4X3_ADD2',
+        supported: true,
+        warnings: ['IFC4X3_RC4 is a draft of IFC 4.3; Naseej reads it as IFC4X3_ADD2.'],
+      },
+    }
+    const b: Upload = {
+      ...upload('b', 'clean.ifc', 'done', {}),
+      schema_check: {
+        file_schema: 'IFC4X3_ADD2',
+        official_identifier: 'IFC4X3_ADD2',
+        supported: true,
+        warnings: [],
+      },
+    }
+    stubApi({
+      [`GET /api/v1/programmes/${PROGRAMME.id}/uploads`]: { uploads: [a, b] },
+      'GET /api/v1/uploads/a': a,
+      'GET /api/v1/uploads/b': b,
+    })
+    renderInWorkspace(<UploadsScreen />, 'contractor')
+
+    const rows = await screen.findAllByTestId('upload-row')
+    const rowA = rows.find((row) => row.dataset.fileName === 'draft_schema.ifc')!
+    const rowB = rows.find((row) => row.dataset.fileName === 'clean.ifc')!
+    expect(within(rowA).getByTestId('schema-warnings').textContent).toBe(
+      'Schema check of IFC4X3_RC4IFC4X3_RC4 is a draft of IFC 4.3; Naseej reads it as IFC4X3_ADD2.',
+    )
+    expect(within(rowB).queryByTestId('schema-warnings')).toBeNull()
+  })
 })

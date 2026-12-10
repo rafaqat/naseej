@@ -31,4 +31,32 @@ class CandidateFinderTest < ActiveSupport::TestCase
     uris = CandidateFinder.call(group("Cooling_kW_Mfr", [ "IfcBuildingElementProxy" ]), programmes(:demo)).map(&:uri)
     assert_equal %w[LatentCoolingCapacity SensibleCoolingCapacity], uris.first(2).map { |u| u.split(".").last }.sort
   end
+
+  test "without concept embeddings, ranking stays lexical and the worker is not asked to embed" do
+    uris = CandidateFinder.call(group("Kuehlleistung", [ "IfcBuildingElementProxy" ]), programmes(:demo)).map(&:uri)
+
+    assert_not_equal "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity", uris.first
+    assert_empty @worker.requests[:embed]
+  end
+
+  test "with concept embeddings, the definition nearest the group's text ranks first, and the text is embedded once" do
+    sensible = Concept.find_by!(uri: "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity")
+    sensible.update!(embedding: FakeWorker.axis(0))
+    Concept.find_by!(uri: "ifc4x3:Pset_DoorCommon.FireRating").update!(embedding: FakeWorker.axis(1))
+    @worker.embeddings["Mechanical Kuehlleistung 35"] = FakeWorker.axis(0)
+    kuehl = ProposalGroup.new(id: "g1", source_tool: "revit", source_pset: "Mechanical", source_prop: "Kuehlleistung", source_unit: nil,
+      ifc_classes: [ "IfcBuildingElementProxy" ], samples: [ 35 ], element_count: 1)
+
+    2.times { assert_equal sensible.uri, CandidateFinder.call(kuehl, programmes(:demo)).first.uri }
+    assert_equal [ [ "Mechanical Kuehlleistung 35" ] ], @worker.requests[:embed]
+  end
+
+  test "when the worker cannot embed, ranking falls back to lexical" do
+    Concept.find_by!(uri: "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity").update!(embedding: FakeWorker.axis(0))
+    @worker.embed_error = Worker::Error.new("worker /embed returned 404: Not Found", status: 404)
+
+    assert_equal %w[LatentCoolingCapacity SensibleCoolingCapacity],
+      CandidateFinder.call(group("Cooling_kW_Mfr", [ "IfcBuildingElementProxy" ]), programmes(:demo)).first(2).map { |c| c.uri.split(".").last }.sort
+    assert_equal 1, @worker.requests[:embed].size
+  end
 end

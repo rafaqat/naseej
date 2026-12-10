@@ -6,8 +6,9 @@ module Api
       def index
         programme = Programme.find(params[:programme_id])
         uploads = Upload.visible_to(current_user).where(programme: programme).order(created_at: :desc)
-          .includes(:company, :uploaded_by, :repaired_file_attachment, :answer_key_attachment)
-        render json: { uploads: uploads.map { |u| ApiJson.upload(u) } }
+          .includes(:company, :repaired_file_attachment, :answer_key_attachment).to_a
+        pending = Upload.pending_review_counts(uploads.map(&:id))
+        render json: { uploads: uploads.map { |u| ApiJson.upload(u, pending_review_count: pending.fetch(u.id, 0)) } }
       end
 
       def show

@@ -1,7 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isTerminal } from '../domain/pipeline'
 import { api, ApiError, toFormData, unwrap } from './client'
-import type { ElementFilter, Outcome, TargetInput, Upload, User } from './types'
+import type {
+  CompanyInput,
+  ElementFilter,
+  Outcome,
+  ProgrammeInput,
+  TargetInput,
+  Upload,
+  User,
+  UserInput,
+} from './types'
 
 const POLL_MS = 2000
 
@@ -19,6 +28,12 @@ export const keys = {
   rules: (programmeId: string, q: string) => ['mapping_rules', programmeId, q] as const,
   scorecards: (programmeId: string) => ['scorecards', programmeId] as const,
   ruleSets: (programmeId: string) => ['rule_sets', programmeId] as const,
+  checkResults: (uploadId: string) => ['check_results', uploadId] as const,
+  admin: {
+    programmes: ['admin', 'programmes'] as const,
+    companies: ['admin', 'companies'] as const,
+    users: ['admin', 'users'] as const,
+  },
 }
 
 export function useSession() {
@@ -270,17 +285,136 @@ export function useRuleSets(programmeId: string) {
   })
 }
 
+// An IDS file from disk, or the XML of an approved plain-language draft.
+export type RuleSetSource = { file: File; name?: string } | { xml: string; name?: string }
+
 export function useCreateRuleSet(programmeId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ file, name }: { file: File; name?: string }) =>
+    mutationFn: (source: RuleSetSource) =>
       unwrap(
-        api.POST('/programmes/{id}/rule_sets', {
-          params: { path: { id: programmeId } },
-          body: { file: '' },
-          bodySerializer: () => toFormData({ file, name: name || undefined }),
-        }),
+        'xml' in source
+          ? api.POST('/programmes/{id}/rule_sets', {
+              params: { path: { id: programmeId } },
+              body: { xml: source.xml, name: source.name || undefined },
+            })
+          : api.POST('/programmes/{id}/rule_sets', {
+              params: { path: { id: programmeId } },
+              body: { file: '' },
+              bodySerializer: () =>
+                toFormData({ file: source.file, name: source.name || undefined }),
+            }),
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.ruleSets(programmeId) }),
+  })
+}
+
+export function useDraftRuleSet(programmeId: string) {
+  return useMutation({
+    mutationFn: (text: string) =>
+      unwrap(
+        api.POST('/programmes/{id}/rule_sets/draft', {
+          params: { path: { id: programmeId } },
+          body: { text },
+        }),
+      ),
+  })
+}
+
+export function usePromoteRule() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.POST('/mapping_rules/{id}/promote', { params: { path: { id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['mapping_rules'] }),
+  })
+}
+
+export function useCheckResults(uploadId: string) {
+  return useQuery({
+    queryKey: keys.checkResults(uploadId),
+    queryFn: async () =>
+      (await unwrap(api.GET('/uploads/{id}/check_results', { params: { path: { id: uploadId } } })))
+        .check_results,
+  })
+}
+
+export function useAdminProgrammes() {
+  return useQuery({
+    queryKey: keys.admin.programmes,
+    queryFn: async () => (await unwrap(api.GET('/admin/programmes'))).programmes,
+  })
+}
+
+export function useSaveProgramme() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: ProgrammeInput }) =>
+      unwrap(
+        id
+          ? api.PATCH('/admin/programmes/{id}', { params: { path: { id } }, body: input })
+          : api.POST('/admin/programmes', { body: input }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.admin.programmes }),
+        queryClient.invalidateQueries({ queryKey: keys.programmes }),
+      ]),
+  })
+}
+
+export function useAdminCompanies() {
+  return useQuery({
+    queryKey: keys.admin.companies,
+    queryFn: async () => (await unwrap(api.GET('/admin/companies'))).companies,
+  })
+}
+
+export function useSaveCompany() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: CompanyInput }) =>
+      unwrap(
+        id
+          ? api.PATCH('/admin/companies/{id}', { params: { path: { id } }, body: input })
+          : api.POST('/admin/companies', { body: input }),
+      ),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: keys.admin.companies }),
+        queryClient.invalidateQueries({ queryKey: keys.admin.users }),
+      ]),
+  })
+}
+
+export function useAdminUsers() {
+  return useQuery({
+    queryKey: keys.admin.users,
+    queryFn: async () => (await unwrap(api.GET('/admin/users'))).users,
+  })
+}
+
+export type UserSave =
+  { id: string; input: UserInput } | { id?: undefined; input: Required<UserInput> }
+
+export function useSaveUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (save: UserSave) =>
+      unwrap(
+        save.id
+          ? api.PATCH('/admin/users/{id}', { params: { path: { id: save.id } }, body: save.input })
+          : api.POST('/admin/users', { body: save.input }),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.admin.users }),
+  })
+}
+
+export function useDeleteUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(api.DELETE('/admin/users/{id}', { params: { path: { id } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.admin.users }),
   })
 }

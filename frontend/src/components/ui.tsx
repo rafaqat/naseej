@@ -1,6 +1,7 @@
 import { CircleCheck, CircleX, LoaderCircle, ShieldAlert, Wrench } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { ApiError } from '../api/client'
 import type { ElementSummary } from '../api/types'
 
 export function Code({ children }: { children: ReactNode }) {
@@ -44,11 +45,21 @@ export function Loading() {
 export function ErrorNote({ error }: { error: unknown }) {
   const { t } = useTranslation()
   const message = error instanceof Error ? error.message : String(error)
+  const details = error instanceof ApiError ? error.details : []
   return (
-    <p role="alert" className="flex items-center gap-2 text-brand">
-      <CircleX className="size-4 shrink-0" aria-hidden />
-      {t('common.error', { message })}
-    </p>
+    <div role="alert" className="text-brand">
+      <p className="flex items-center gap-2">
+        <CircleX className="size-4 shrink-0" aria-hidden />
+        {t('common.error', { message })}
+      </p>
+      {details.length > 0 && (
+        <ul className="mt-1 list-disc ps-10" aria-label={t('common.details')}>
+          {details.map((detail, i) => (
+            <li key={i}>{detail}</li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -159,6 +170,9 @@ export function useFormatters() {
         : '',
   }
 }
+
+export const fieldClass =
+  'w-full rounded border border-grey-300 px-3 py-2 text-base focus:border-ink focus:outline-none'
 
 export const buttonClass = {
   primary:

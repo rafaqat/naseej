@@ -4,6 +4,7 @@ class Concept < ApplicationRecord
   PROXY_CLASS = "IfcBuildingElementProxy".freeze
 
   belongs_to :programme, optional: true
+  has_neighbors :embedding, dimensions: 384
 
   validates :uri, presence: true, uniqueness: true
   validates :kind, inclusion: { in: KINDS }

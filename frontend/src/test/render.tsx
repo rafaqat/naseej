@@ -29,7 +29,20 @@ export function userWith(role: Role): User {
 
 type Route = (request: Request) => unknown
 
-// Stubs fetch with a router keyed by "METHOD /path"; returns the recorded requests.
+export class Reply {
+  readonly status: number
+  readonly body: unknown
+
+  constructor(status: number, body?: unknown) {
+    this.status = status
+    this.body = body
+  }
+}
+
+export const reply = (status: number, body?: unknown) => new Reply(status, body)
+
+// Stubs fetch with a router keyed by "METHOD /path"; returns the recorded requests. A route answers
+// 200 with its value, or the status and body of a reply(...).
 export function stubApi(routes: Record<string, Route | unknown>) {
   const calls: { method: string; path: string; body: unknown }[] = []
   vi.stubGlobal(
@@ -38,15 +51,22 @@ export function stubApi(routes: Record<string, Route | unknown>) {
       const url = new URL(input.url)
       const key = `${input.method} ${url.pathname}`
       const text = input.method === 'GET' ? '' : await input.clone().text()
-      calls.push({ method: input.method, path: url.pathname, body: text ? JSON.parse(text) : null })
+      const isJson = input.headers.get('Content-Type')?.includes('json') ?? false
+      calls.push({
+        method: input.method,
+        path: url.pathname,
+        body: text && isJson ? JSON.parse(text) : text || null,
+      })
       if (!(key in routes))
         return new Response(JSON.stringify({ error: { code: 'not_found', message: key } }), {
           status: 404,
         })
       const route = routes[key]
-      const body = typeof route === 'function' ? (route as Route)(input) : route
+      const value = typeof route === 'function' ? (route as Route)(input) : route
+      const { status, body } = value instanceof Reply ? value : { status: 200, body: value }
+      if (body === undefined) return new Response(null, { status })
       return new Response(JSON.stringify(body), {
-        status: 200,
+        status,
         headers: { 'Content-Type': 'application/json' },
       })
     }),

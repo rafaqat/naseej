@@ -1,6 +1,6 @@
 import type { Role } from '../api/types'
 
-export type Screen = 'uploads' | 'review' | 'scorecards' | 'library' | 'rules'
+export type Screen = 'uploads' | 'review' | 'scorecards' | 'library' | 'rules' | 'admin'
 
 type Access = {
   home: Screen
@@ -8,6 +8,7 @@ type Access = {
   canUpload: boolean
   canDecide: boolean
   canManageRules: boolean
+  canAdminister: boolean
 }
 
 // SPEC §3: contractors upload and see their own results; engineers decide mappings; owners
@@ -19,6 +20,7 @@ export const ROLE_ACCESS: Record<Role, Access> = {
     canUpload: true,
     canDecide: false,
     canManageRules: false,
+    canAdminister: false,
   },
   engineer: {
     home: 'review',
@@ -26,6 +28,7 @@ export const ROLE_ACCESS: Record<Role, Access> = {
     canUpload: false,
     canDecide: true,
     canManageRules: false,
+    canAdminister: false,
   },
   owner: {
     home: 'scorecards',
@@ -33,13 +36,15 @@ export const ROLE_ACCESS: Record<Role, Access> = {
     canUpload: false,
     canDecide: false,
     canManageRules: true,
+    canAdminister: false,
   },
   admin: {
     home: 'uploads',
-    screens: ['uploads', 'review', 'scorecards', 'library', 'rules'],
+    screens: ['uploads', 'review', 'scorecards', 'library', 'rules', 'admin'],
     canUpload: true,
     canDecide: false,
     canManageRules: true,
+    canAdminister: true,
   },
 }
 
@@ -49,4 +54,5 @@ export const SCREEN_PATH: Record<Screen, string> = {
   scorecards: '/scorecards',
   library: '/library',
   rules: '/rules',
+  admin: '/admin',
 }

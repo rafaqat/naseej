@@ -1,4 +1,4 @@
-# Checks API responses against backend/openapi.yaml: required keys, no undeclared keys, types and enums.
+# Checks API responses against backend/openapi.yaml: required keys, no undeclared keys, types, enums and oneOf.
 # Small on purpose; it covers the subset of JSON Schema the file uses.
 module OpenapiSchema
   DOC = YAML.load_file(Rails.root.join("openapi.yaml"))
@@ -9,6 +9,10 @@ module OpenapiSchema
 
   def errors(value, schema, path = "$")
     schema = resolve(schema)
+    if (branches = schema["oneOf"])
+      matching = branches.count { |branch| errors(value, branch, path).empty? }
+      return matching == 1 ? [] : [ "#{path}: #{value.inspect} matches #{matching} oneOf branches, not 1" ]
+    end
     types = Array(schema["type"])
     return [] if types.empty? && !schema.key?("properties")
     return [ "#{path}: #{value.inspect} is not #{types.join("|")}" ] unless types.empty? || types.any? { |t| type?(value, t) }

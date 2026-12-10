@@ -1,0 +1,48 @@
+{
+  "drafts": {
+    "Every door needs a fire rating": {
+      "title": "Every door needs a fire rating",
+      "ifc_version": "IFC4X3_ADD2",
+      "specifications": [
+        {
+          "name": "Every door needs a fire rating",
+          "description": "Every door states its fire rating in Pset_DoorCommon.FireRating.",
+          "applicability": { "entity": "IfcDoor", "predefined_type": null },
+          "requirements": [
+            { "facet": "property", "pset_name": "Pset_DoorCommon", "prop_name": "FireRating", "value_type": "IfcLabel", "cardinality": "required", "value": null }
+          ]
+        }
+      ]
+    },
+    "External walls must say whether they are load bearing": {
+      "title": "External walls must say whether they are load bearing",
+      "ifc_version": "IFC4X3_ADD2",
+      "specifications": [
+        {
+          "name": "External walls must say whether they are load bearing",
+          "description": "Every wall marked as external states whether it is load bearing.",
+          "applicability": { "entity": "IfcWall", "predefined_type": null },
+          "requirements": [
+            { "facet": "property", "pset_name": "Pset_WallCommon", "prop_name": "IsExternal", "value_type": "IfcBoolean", "cardinality": "required", "value": "true" },
+            { "facet": "property", "pset_name": "Pset_WallCommon", "prop_name": "LoadBearing", "value_type": "IfcBoolean", "cardinality": "required", "value": null }
+          ]
+        }
+      ]
+    },
+    "AC units need a cooling capacity and an asset tag": {
+      "title": "AC units need a cooling capacity and an asset tag",
+      "ifc_version": "IFC4X3_ADD2",
+      "specifications": [
+        {
+          "name": "AC units need a cooling capacity and an asset tag",
+          "description": "Every air-conditioning unit states its sensible cooling capacity and its programme asset tag.",
+          "applicability": { "entity": "IfcUnitaryEquipment", "predefined_type": "AIRCONDITIONINGUNIT" },
+          "requirements": [
+            { "facet": "property", "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit", "prop_name": "SensibleCoolingCapacity", "value_type": "IfcPowerMeasure", "cardinality": "required", "value": null },
+            { "facet": "property", "pset_name": "CPset_DemoProgramme", "prop_name": "AssetTag", "value_type": "IfcLabel", "cardinality": "required", "value": null }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -4,6 +4,7 @@ class CheckResult < ApplicationRecord
   belongs_to :upload
   belongs_to :rule_set
   has_one_attached :report
+  has_one_attached :bcf
 
   validates :phase, inclusion: { in: PHASES }
 end

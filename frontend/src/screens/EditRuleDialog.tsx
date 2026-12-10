@@ -144,7 +144,11 @@ export function EditRuleDialog({
         <fieldset className="space-y-4">
           <legend className="mb-2 text-sm font-semibold">{t('edit.targets')}</legend>
           {targets.map((target, index) => (
-            <div key={index} className="space-y-3 rounded border border-grey-200 p-4">
+            <div
+              key={index}
+              className="space-y-3 rounded border border-grey-200 p-4"
+              data-testid="edit-target"
+            >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm">
                   {target.concept ? (
@@ -293,6 +297,7 @@ function StepsEditor({
           <li key={index} className="flex flex-wrap items-start gap-2" dir="ltr">
             <select
               className={fieldClass}
+              aria-label={t('review.chain')}
               value={step.name}
               onChange={(e) =>
                 setStep(index, { name: e.target.value as Transform['name'], args: {} })

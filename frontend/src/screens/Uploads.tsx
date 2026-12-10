@@ -1,9 +1,18 @@
-import { Box, Check, CircleX, FileUp, LoaderCircle, Minus, SkipForward } from 'lucide-react'
+import {
+  Box,
+  Check,
+  CircleX,
+  FileUp,
+  LoaderCircle,
+  Minus,
+  SkipForward,
+  TriangleAlert,
+} from 'lucide-react'
 import { useState, type DragEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCreateUpload, useUpload, useUploads } from '../api/queries'
-import type { Upload } from '../api/types'
+import type { SchemaCheck, Upload } from '../api/types'
 import {
   EmptyState,
   ErrorNote,
@@ -237,6 +246,7 @@ function UploadRow({ initial }: { initial: Upload }) {
             <span>{t('upload.elementsChanged', { count: stats.elements_changed })}</span>
           )}
         </div>
+        {upload.schema_check && <SchemaWarnings check={upload.schema_check} />}
         {upload.status === 'failed' && upload.error && (
           <p role="alert" className="text-brand">
             {t('upload.failed', { error: upload.error })}
@@ -254,5 +264,26 @@ function UploadRow({ initial }: { initial: Upload }) {
         </Link>
       )}
     </li>
+  )
+}
+
+function SchemaWarnings({ check }: { check: SchemaCheck }) {
+  const { t } = useTranslation()
+  if (check.supported && check.warnings.length === 0) return null
+  return (
+    <div className="text-sm" data-testid="schema-warnings">
+      <p className="inline-flex items-center gap-1 font-semibold">
+        <TriangleAlert className="size-4" aria-hidden />
+        {t('upload.schemaWarnings', { schema: check.file_schema })}
+      </p>
+      <ul className="list-disc ps-6">
+        {!check.supported && (
+          <li>{t('upload.schemaUnsupported', { schema: check.file_schema })}</li>
+        )}
+        {check.warnings.map((warning, i) => (
+          <li key={i}>{warning}</li>
+        ))}
+      </ul>
+    </div>
   )
 }

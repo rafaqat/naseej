@@ -14,6 +14,8 @@ class UploadsTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
+    assert_schema("Upload", json)
+    assert_nil json["schema_check"]
     assert_equal [ "queued", "contractor_a.ifc", companies(:al_bina).id, "Contractor A", false, true ],
       json.values_at("status", "file_name").push(json.dig("company", "id"), json["uploaded_by"], json["has_repaired_file"], json["has_answer_key"])
   end
@@ -74,7 +76,26 @@ class UploadsTest < ActionDispatch::IntegrationTest
     assert_equal [ mine.id, theirs.id ].sort, json["uploads"].map { |u| u["id"] }.sort
   end
 
+  test "the upload list runs the same number of queries for one upload or four" do
+    sign_in_as users(:owner)
+    create_upload
+    one = count_queries { get api_v1_programme_uploads_path(programmes(:demo)) }
+    3.times { |i| create_upload(user: i.even? ? users(:contractor_b) : users(:contractor_a), file_name: "contractor_b.ifc") }
+    four = count_queries { get api_v1_programme_uploads_path(programmes(:demo)) }
+
+    assert_equal 4, json["uploads"].size
+    assert_equal one, four
+  end
+
   test "Active Storage has no public routes" do
     assert_not Rails.application.routes.routes.any? { |r| r.path.spec.to_s.include?("active_storage") }
   end
+
+  private
+    def count_queries(&block)
+      count = 0
+      counter = ->(*, payload) { count += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record", &block)
+      count
+    end
 end

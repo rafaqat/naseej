@@ -14,22 +14,32 @@ export const api = createClient<paths>({
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
+  readonly details: string[]
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, details: string[] = []) {
     super(message)
     this.status = status
     this.code = code
+    this.details = details
   }
 }
 
 type ApiResult<T> = { data?: T; error?: unknown; response: Response }
 
-function errorBody(error: unknown): { code: string; message: string } | null {
+function errorBody(error: unknown): { code: string; message: string; details: string[] } | null {
   if (typeof error !== 'object' || error === null || !('error' in error)) return null
   const inner = (error as { error: unknown }).error
   if (typeof inner !== 'object' || inner === null) return null
-  const { code, message } = inner as { code?: unknown; message?: unknown }
-  return { code: String(code ?? 'unknown'), message: String(message ?? '') }
+  const { code, message, details } = inner as {
+    code?: unknown
+    message?: unknown
+    details?: unknown
+  }
+  return {
+    code: String(code ?? 'unknown'),
+    message: String(message ?? ''),
+    details: Array.isArray(details) ? details.map(String) : [],
+  }
 }
 
 export async function unwrap<T>(call: Promise<ApiResult<T>>): Promise<T> {
@@ -40,7 +50,12 @@ export async function unwrap<T>(call: Promise<ApiResult<T>>): Promise<T> {
     response.status,
     body?.code ?? 'http_error',
     body?.message ?? response.statusText,
+    body?.details,
   )
+}
+
+export function checkResultBcfUrl(checkResultId: string): string {
+  return `${API_BASE}/check_results/${encodeURIComponent(checkResultId)}/bcf`
 }
 
 export function toFormData(fields: Record<string, Blob | string | undefined>): FormData {

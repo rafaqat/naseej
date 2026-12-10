@@ -4,6 +4,7 @@ import fragmentsWorkerUrl from '@thatopen/fragments/worker?url'
 import * as THREE from 'three'
 import type { ElementSummary } from '../api/types'
 import { STATUS_COLOUR, STATUS_ORDER, globalIdsByStatus } from './colours'
+import { pickGlobalId } from './pick'
 
 const DIMMED_OPACITY = 0.15
 
@@ -50,15 +51,10 @@ export function createIfcScene(
       ? (await model.getLocalIdsByGuids(globalIds)).filter((id): id is number => id !== null)
       : []
 
-  const mouse = new THREE.Vector2()
   const onClick = async (event: MouseEvent) => {
     const dom = world.renderer?.three.domElement
     if (!model || !dom) return
-    mouse.set(event.clientX, event.clientY)
-    const hit = await model.raycast({ camera: world.camera.three, mouse, dom })
-    if (!hit) return onPick(null)
-    const [guid] = await model.getGuidsByLocalIds([hit.localId])
-    onPick(guid ?? null)
+    onPick(await pickGlobalId(model, { camera: world.camera.three, dom }, event))
   }
   const clickListener = (event: MouseEvent) => void onClick(event)
   container.addEventListener('click', clickListener)

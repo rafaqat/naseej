@@ -20,11 +20,14 @@ module ActiveSupport
       @worker = FakeWorker.new
       Integrations.worker = @worker
       Integrations.proposer = Proposers::Fake.new
+      Integrations.drafter = Drafters::Fake.new
+      QueryEmbedding::CACHE.clear
     end
 
     teardown do
       Integrations.worker = nil
       Integrations.proposer = nil
+      Integrations.drafter = nil
     end
 
     def load_reference!

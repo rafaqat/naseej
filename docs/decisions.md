@@ -6,7 +6,7 @@ Changes from `SPEC.md`, and choices the spec left open. Newest last.
 
 bSDD has no URI for a (pset, property) pair, so a bSDD URI cannot be the unique key for property concepts (SPEC §6 asks for both). `Concept.uri` uses `ifc4x3:<Pset>.<Prop>`, `ifc4x3:<Class>`, `ifc4x3:<Class>/<TYPE>` and `ifc4x3:<Class>.<Attribute>`. The bSDD URI is a separate nullable `bsdd_uri` column. See `docs/contracts.md` §1.
 
-## 2026-12-10: No embeddings in the MVP
+## 2026-12-10: No embeddings in the MVP (superseded below by "Local embeddings")
 
 SPEC §6 and §8 ask for vector similarity on definitions. Claude has no embeddings API, and adding a second AI vendor is out of scope for the demo. Candidate ranking uses `pg_trgm` similarity on names plus Postgres full-text rank on definitions. Postgres still runs the `pgvector` image, so an embedding column can be added later without changing the database image.
 
@@ -67,7 +67,7 @@ The worker adds `UNAUTHORIZED` (401), `INVALID_IFC`, `WORKER_CRASHED`, `INVALID_
 - Solid Queue uses the primary database in every environment, so `bin/jobs` needs one database.
 - The session cookie is httponly and SameSite=Lax. There is no CSRF token, because the SPA is same-origin through the Vite proxy.
 - Tests abort unless the database name starts with `naseej_test`, after a test run once loaded fixtures into the development database.
-- No endpoint yet promotes a rule to cross-programme (`programme_id` null). The matcher and safety rules already support such rules.
+- (Superseded: `POST /mapping_rules/:id/promote` now exists, see "Batch 2 backend choices".) No endpoint yet promotes a rule to cross-programme (`programme_id` null).
 
 ## 2026-12-10: CI runs Docker on Linux, native Postgres on macOS and Windows
 
@@ -76,3 +76,16 @@ The first CI run failed on both jobs. GitHub's macOS runners have Docker without
 ## 2026-12-10: Pillow 13.0.0 kept despite the Brotli advisory
 
 Semgrep flagged Pillow 13.0.0 (pulled in by `fastembed`) for the Brotli decoder out-of-bounds write. 13.0.0 is the newest Pillow on PyPI, so no fixed version exists yet. Pillow uses Brotli to read WOFF2 fonts. The worker embeds text only and never opens fonts or images, so attacker data cannot reach the decoder. Upgrade Pillow when a fixed release ships.
+
+## 2026-12-10: Local embeddings for candidate ranking
+
+Supersedes "No embeddings in the MVP". The worker embeds text locally with fastembed and `BAAI/bge-small-en-v1.5` (384 dimensions, ONNX), so no text leaves the machine and no second AI vendor is needed. `make reference` writes `embeddings.json` for every concept definition; `reference:load` stores them in `concepts.embedding vector(384)` (pgvector, `neighbor` gem). Candidate ranking adds cosine similarity to the trigram and full-text score. With no vectors, or when the worker's `/embed` fails, ranking falls back to the lexical score. There is no vector index: the blended score over a class-filtered set cannot use an approximate index, and 6,288 concepts are fast enough without one.
+
+## 2026-12-10: Batch 2 backend choices
+
+- Deleting a user keeps their name on uploads and approvals (`uploaded_by_name`, `approved_by_name`); the foreign keys become null.
+- A programme code cannot change once uploads or extension concepts use it, because `CPset_<code>` is written into repaired files and extension URIs.
+- `promote` refuses proposed, safety-critical and already-global rules, and rules that target programme extensions (an extension belongs to one programme). Promoting supersedes an older global rule with the same source key.
+- Every IDS file is checked against `ids.xsd` by the worker before it is saved. If the worker is down, the upload returns 503 and nothing is saved.
+- The Claude drafter writes property and attribute requirements only. The worker's `/ids/build` also accepts entity and classification facets, so the drafter can be widened later.
+- Worker errors map to 503 `worker_unavailable` (unreachable), the worker's own 422 code, or 502 `worker_error`.

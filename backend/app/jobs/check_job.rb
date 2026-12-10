@@ -14,7 +14,7 @@ class CheckJob < PipelineJob
 
   private
     def check(upload, rule_set, phase, attachment, ids)
-      result = attachment.open { |file| Integrations.worker.validate(file, filename: upload.file_name, ids: ids) }
+      result = attachment.open { |file| Integrations.worker.validate(file, filename: upload.file_name, ids: ids, bcf: true) }
       specifications = result.fetch("specifications")
       record = upload.check_results.find_or_initialize_by(phase: phase)
       record.update!(
@@ -27,7 +27,17 @@ class CheckJob < PipelineJob
       )
       record.report.attach(io: StringIO.new(result.fetch("report", {}).to_json), filename: "#{phase}.json",
         content_type: "application/json", identify: false)
+      attach_bcf(record, upload, phase, result["bcf_b64"])
       record
+    end
+
+    def attach_bcf(record, upload, phase, bcf_b64)
+      if bcf_b64.present?
+        record.bcf.attach(io: StringIO.new(Base64.decode64(bcf_b64)), filename: "#{File.basename(upload.file_name, ".*")}.#{phase}.bcf",
+          content_type: "application/octet-stream", identify: false)
+      elsif record.bcf.attached?
+        record.bcf.purge
+      end
     end
 
     def count_issues(upload, result)

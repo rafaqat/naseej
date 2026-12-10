@@ -1,6 +1,6 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Scorecard } from '../api/types'
+import type { CheckResult, Scorecard } from '../api/types'
 import { PROGRAMME, renderInWorkspace, stubApi } from '../test/render'
 import { ScorecardsScreen } from './Scorecards'
 
@@ -34,6 +34,8 @@ describe('ScorecardsScreen', () => {
           card('r', 'TestModel_IFC4Add2.ifc', false),
         ],
       },
+      'GET /api/v1/uploads/upload-b/check_results': { check_results: [] },
+      'GET /api/v1/uploads/upload-r/check_results': { check_results: [] },
     })
     renderInWorkspace(<ScorecardsScreen />, 'owner')
 
@@ -48,5 +50,37 @@ describe('ScorecardsScreen', () => {
       '38',
       '0',
     ])
+  })
+
+  it('links the BCF issues of each check that produced them', async () => {
+    const check = (id: string, phase: CheckResult['phase'], hasBcf: boolean): CheckResult => ({
+      id,
+      phase,
+      rule_set: { id: 'rs', name: 'Demo programme rules' },
+      passed: phase === 'after_repair' ? 27 : 6,
+      failed: phase === 'after_repair' ? 0 : 21,
+      pass_rate: phase === 'after_repair' ? 1 : 0.22,
+      specifications: [],
+      has_bcf: hasBcf,
+    })
+    stubApi({
+      [`GET /api/v1/programmes/${PROGRAMME.id}/scorecards`]: {
+        scorecards: [card('b', 'contractor_b.ifc', true)],
+      },
+      'GET /api/v1/uploads/upload-b/check_results': {
+        check_results: [
+          check('cr-before', 'before_repair', true),
+          check('cr-after', 'after_repair', false),
+        ],
+      },
+    })
+    renderInWorkspace(<ScorecardsScreen />, 'owner')
+
+    const row = await screen.findByTestId('scorecard-row')
+    const link = await within(row).findByTestId('bcf-link')
+    expect(link.textContent).toBe('Download BCF issues, Before repair')
+    expect(link).toHaveAttribute('href', '/api/v1/check_results/cr-before/bcf')
+    expect(link).toHaveAttribute('download', 'contractor_b-before_repair.bcf')
+    expect(within(row).getAllByTestId('bcf-link')).toHaveLength(1)
   })
 })

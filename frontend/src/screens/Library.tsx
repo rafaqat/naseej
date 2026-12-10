@@ -1,7 +1,9 @@
-import { Search } from 'lucide-react'
+import { Globe, Search } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useApprovedRules } from '../api/queries'
+import { useApprovedRules, usePromoteRule } from '../api/queries'
+import type { MappingRule } from '../api/types'
+import { ConfirmDialog } from '../components/Dialog'
 import {
   Code,
   EmptyState,
@@ -9,6 +11,7 @@ import {
   Loading,
   PageHeader,
   SafetyFlag,
+  buttonClass,
   useFormatters,
 } from '../components/ui'
 import { describeChain } from '../domain/transforms'
@@ -17,9 +20,10 @@ import { useWorkspace } from '../session'
 export function LibraryScreen() {
   const { t } = useTranslation()
   const { date } = useFormatters()
-  const { programme } = useWorkspace()
+  const { programme, access } = useWorkspace()
   const [q, setQ] = useState('')
   const rules = useApprovedRules(programme.id, useDeferredValue(q))
+  const [promoting, setPromoting] = useState<MappingRule | null>(null)
 
   return (
     <>
@@ -53,6 +57,7 @@ export function LibraryScreen() {
                 <th className="px-3 py-2 text-start font-semibold">{t('library.approver')}</th>
                 <th className="px-3 py-2 text-start font-semibold">{t('library.date')}</th>
                 <th className="px-3 py-2 text-end font-semibold">{t('library.applied')}</th>
+                {access.canAdminister && <th className="px-3 py-2" />}
               </tr>
             </thead>
             <tbody>
@@ -82,6 +87,15 @@ export function LibraryScreen() {
                         <SafetyFlag />
                       </span>
                     )}
+                    {rule.programme_id === null && (
+                      <span
+                        className="mt-1 inline-flex items-center gap-1 rounded border border-ink px-2 py-0.5"
+                        data-testid="all-programmes"
+                      >
+                        <Globe className="size-4" aria-hidden />
+                        {t('library.allProgrammes')}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-3">{t(`review.outcome.${rule.outcome}`)}</td>
                   <td className="px-3 py-3">
@@ -102,12 +116,52 @@ export function LibraryScreen() {
                   <td className="px-3 py-3">{rule.approved_by ?? '∅'}</td>
                   <td className="px-3 py-3">{date(rule.approved_at)}</td>
                   <td className="px-3 py-3 text-end tabular-nums">{rule.times_applied ?? 0}</td>
+                  {access.canAdminister && (
+                    <td className="px-3 py-3 text-end">
+                      {canPromote(rule) && (
+                        <button
+                          type="button"
+                          className={buttonClass.secondary}
+                          onClick={() => setPromoting(rule)}
+                          data-testid="promote-button"
+                        >
+                          <Globe className="size-4" aria-hidden />
+                          {t('library.promote')}
+                        </button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      {promoting && <PromoteDialog rule={promoting} onClose={() => setPromoting(null)} />}
     </>
+  )
+}
+
+// The API refuses to promote a safety-critical rule; it stays with the programme that approved it.
+function canPromote(rule: MappingRule): boolean {
+  return rule.status === 'approved' && !rule.safety_critical && rule.programme_id !== null
+}
+
+function PromoteDialog({ rule, onClose }: { rule: MappingRule; onClose: () => void }) {
+  const { t } = useTranslation()
+  const promote = usePromoteRule()
+  return (
+    <ConfirmDialog
+      title={t('library.promoteTitle')}
+      body={t('library.promoteBody', {
+        source: `${rule.source.source_pset}.${rule.source.source_prop}`,
+      })}
+      confirmLabel={t('library.promote')}
+      pendingLabel={t('library.promoting')}
+      pending={promote.isPending}
+      error={promote.error}
+      onConfirm={() => promote.mutate(rule.id, { onSuccess: onClose })}
+      onCancel={onClose}
+    />
   )
 }

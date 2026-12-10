@@ -336,7 +336,7 @@ paths:
                   rule_sets: { type: array, items: { $ref: "#/components/schemas/RuleSet" } }
     post:
       operationId: createRuleSet
-      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details.
+      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved.
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
@@ -360,6 +360,8 @@ paths:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSet" } } } }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
 
   /check_results/{id}/bcf:
     get:
@@ -376,6 +378,9 @@ paths:
       description: |
         Owner or admin. Claude turns plain language into a structured rule set; the worker builds IDS from it and
         validates it against ids.xsd. Nothing is saved. To keep it, POST the returned xml to /programmes/{id}/rule_sets.
+        Errors: 503 AI_UNAVAILABLE (no API key and the text is not a recorded demo draft, or Claude is unreachable),
+        503 worker_unavailable, 422 INVALID_IDS_DRAFT (the worker found an unknown entity, pset or property),
+        422 draft_failed (Claude gave no usable rule set), 422 text_too_long.
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
@@ -390,6 +395,7 @@ paths:
         "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSetDraft" } } } }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
 
   /mapping_rules/{id}/promote:
