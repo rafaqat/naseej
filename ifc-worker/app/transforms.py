@@ -159,10 +159,16 @@ def _enum_map(args: dict) -> Step:
     return step
 
 
+MAX_PATTERN_LENGTH = 200
+MAX_REGEX_INPUT_LENGTH = 1000
+
+
 def _regex(name: str, args: dict, flags: int = 0) -> re.Pattern[str]:
     pattern = args.get("pattern")
     if not isinstance(pattern, str) or not pattern:
         raise InvalidTransform(f"{name}: 'pattern' must be a non-empty string")
+    if len(pattern) > MAX_PATTERN_LENGTH:
+        raise InvalidTransform(f"{name}: 'pattern' is longer than {MAX_PATTERN_LENGTH} characters")
     try:
         return re.compile(pattern, flags)
     except re.error as error:
@@ -176,7 +182,7 @@ def _split(args: dict) -> Step:
         raise InvalidTransform(f"split: 'group' must be between 1 and {regex.groups}")
 
     def step(value: Value) -> Value:
-        found = regex.search(str(value))
+        found = regex.search(_regex_input("split", value))
         if not found or found.group(group) is None:
             raise TransformError(f"split: no match for {_show(value)}")
         return found.group(group)
@@ -188,7 +194,7 @@ def _match(args: dict) -> Step:
     regex = _regex("match", args, re.IGNORECASE)
 
     def step(value: Value) -> Value:
-        if not regex.search(str(value)):
+        if not regex.search(_regex_input("match", value)):
             raise TransformError(f"match: no match for {_show(value)}")
         return value
 
@@ -219,6 +225,13 @@ TRANSFORMS: dict[str, Callable[[dict], Step]] = {
 }
 
 
+def _regex_input(name: str, value: Value) -> str:
+    text = str(value)
+    if len(text) > MAX_REGEX_INPUT_LENGTH:
+        raise TransformError(f"{name}: value is longer than {MAX_REGEX_INPUT_LENGTH} characters")
+    return text
+
+
 def compile_chain(raw: list[dict]) -> Chain:
     chain: Chain = []
     for item in raw:
@@ -237,3 +250,18 @@ def run_chain(chain: Chain, value: Value) -> Value:
     for step in chain:
         value = step(value)
     return value
+
+
+def preview_items(items: list[dict]) -> list[dict]:
+    """Run each item's chain over its values. Called in an isolated child: chains carry AI-written regexes."""
+    out = []
+    for item in items:
+        chain = compile_chain(item["transforms"])
+        results = []
+        for value in item["values"]:
+            try:
+                results.append({"before": value, "after": run_chain(chain, value), "error": None})
+            except TransformError as error:
+                results.append({"before": value, "after": None, "error": str(error)})
+        out.append({"id": item["id"], "results": results})
+    return out

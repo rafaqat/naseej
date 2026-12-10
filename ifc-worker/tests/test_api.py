@@ -210,3 +210,35 @@ def test_validate_reports_each_failing_door(client, samples):
     assert (doors["applicable"], doors["passed"], doors["failed"]) == (6, 0, 6)
     assert {f["ifc_class"] for f in doors["failures"]} == {"IfcDoor"}
     assert body["report"]["title"] == "Demo programme rules"
+
+
+def test_worker_refuses_requests_when_token_is_unset(client, monkeypatch):
+    monkeypatch.delenv("IFC_WORKER_TOKEN")
+    response = client.post("/preview", json={"items": []}, headers=AUTH)
+    assert (response.status_code, response.json()["error"]["code"]) == (503, "NOT_CONFIGURED")
+
+
+def test_preview_rejects_overlong_pattern(client):
+    body = {
+        "items": [
+            {"id": "x", "values": ["a"], "transforms": [{"name": "match", "args": {"pattern": "a" * 201}}]}
+        ]
+    }
+    response = client.post("/preview", json=body, headers=AUTH)
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "INVALID_TRANSFORM")
+
+
+def test_preview_times_out_on_catastrophic_regex(client, monkeypatch):
+    monkeypatch.setenv("WORKER_TIMEOUT_S", "2")
+    body = {
+        "items": [
+            {
+                "id": "x",
+                "values": ["a" * 40 + "!"],
+                "transforms": [{"name": "match", "args": {"pattern": "^(a+)+$"}}],
+            }
+        ]
+    }
+    response = client.post("/preview", json=body, headers=AUTH)
+    assert (response.status_code, response.json()["error"]["code"]) == (504, "TIMEOUT")
+    assert client.get("/health").status_code == 200

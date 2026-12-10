@@ -23,7 +23,7 @@ from app.errors import WorkerError
 from app.ifc_read import parse_file
 from app.isolation import run_isolated
 from app.repair import Plan, repair_file
-from app.transforms import InvalidTransform, TransformError, UnknownTransform, compile_chain, run_chain
+from app.transforms import InvalidTransform, UnknownTransform, compile_chain, preview_items
 from app.validate import validate_file
 from testdata.score import score_file
 
@@ -44,8 +44,15 @@ async def request_error(_: Request, error: RequestValidationError) -> JSONRespon
     return JSONResponse(status_code=422, content=error_body("INVALID_REQUEST", str(error.errors())[:1000]))
 
 
+MIN_TOKEN_LENGTH = 16
+
+
 def require_token(request: Request) -> None:
-    expected = os.environ.get("IFC_WORKER_TOKEN", "dev-worker-token")
+    expected = os.environ.get("IFC_WORKER_TOKEN", "")
+    if len(expected) < MIN_TOKEN_LENGTH:
+        raise WorkerError(
+            503, "NOT_CONFIGURED", f"set IFC_WORKER_TOKEN (at least {MIN_TOKEN_LENGTH} characters)"
+        )
     scheme, _, token = request.headers.get("authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not hmac.compare_digest(token.encode(), expected.encode()):
         raise WorkerError(401, "UNAUTHORIZED", "send Authorization: Bearer <IFC_WORKER_TOKEN>")
@@ -118,18 +125,11 @@ def compile_or_reject(raw: list[dict[str, Any]]) -> Any:
 
 
 @app.post("/preview")
-def preview(body: PreviewRequest, _: Authorised) -> dict[str, Any]:
-    items = []
+async def preview(body: PreviewRequest, _: Authorised) -> dict[str, Any]:
     for item in body.items:
-        chain = compile_or_reject(item.transforms)
-        results = []
-        for value in item.values:
-            try:
-                results.append({"before": value, "after": run_chain(chain, value), "error": None})
-            except TransformError as error:
-                results.append({"before": value, "after": None, "error": str(error)})
-        items.append({"id": item.id, "results": results})
-    return {"items": items}
+        compile_or_reject(item.transforms)
+    items = [item.model_dump() for item in body.items]
+    return {"items": await run_in_threadpool(run_isolated, preview_items, items)}
 
 
 @app.post("/repair")

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from testdata.make_demo import PROFILES, write_profile
 
+os.environ.setdefault("IFC_WORKER_TOKEN", "dev-worker-token")
 AUTH = {"Authorization": "Bearer dev-worker-token"}
 IDS_PATH = Path(__file__).resolve().parents[2] / "data" / "ids" / "demo_programme.ids"
 
