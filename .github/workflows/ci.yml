@@ -4,9 +4,13 @@ on:
   push:
   pull_request:
 
+# Linux runs the full Docker setup (make setup, test, lint). GitHub's macOS runners have no Docker Compose
+# and its Windows runners cannot run Linux containers, so those jobs use NASEEJ_SERVICES=native with a
+# Postgres installed on the runner. See docs/decisions.md.
+
 jobs:
-  macos:
-    runs-on: macos-latest
+  linux:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
@@ -16,12 +20,45 @@ jobs:
         with:
           node-version: "22"
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-      - uses: docker/setup-docker-action@e43656e248c0bd0647d3f5c195d116aacf6fcaf4 # v4
+      - run: make setup
+      - run: make test
+      - run: make lint
+
+  macos:
+    runs-on: macos-latest
+    env:
+      NASEEJ_SERVICES: native
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: naseej
+      POSTGRES_PASSWORD: naseej-dev
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
+        with:
+          ruby-version: "3.3"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - name: Start Postgres with pgvector
+        run: |
+          brew install postgresql@17 pgvector
+          brew services start postgresql@17
+          PG="$(brew --prefix postgresql@17)/bin"
+          for i in $(seq 1 30); do "$PG/pg_isready" -h 127.0.0.1 && break; sleep 1; done
+          "$PG/psql" -h 127.0.0.1 -d postgres -c "CREATE ROLE naseej LOGIN SUPERUSER PASSWORD 'naseej-dev';"
       - run: make setup
       - run: make test
 
   windows:
     runs-on: windows-latest
+    env:
+      NASEEJ_SERVICES: native
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: naseej
+      POSTGRES_PASSWORD: naseej-dev
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
@@ -31,6 +68,22 @@ jobs:
         with:
           node-version: "22"
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1
+      - name: Start the runner's Postgres and build pgvector
+        shell: pwsh
+        run: |
+          $service = Get-Service -Name "postgresql*" | Select-Object -First 1
+          Set-Service -InputObject $service -StartupType Manual
+          Start-Service -InputObject $service
+          $env:PGPASSWORD = "root"
+          & "$env:PGBIN\psql.exe" -h 127.0.0.1 -U postgres -d postgres -c "CREATE ROLE naseej LOGIN SUPERUSER PASSWORD 'naseej-dev';"
+          git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git "$env:RUNNER_TEMP\pgvector"
+          Push-Location "$env:RUNNER_TEMP\pgvector"
+          git checkout --detach f37c13f68b57d2c3472b2214fbcff699d6d34876
+          $env:PGROOT = Split-Path $env:PGBIN -Parent
+          nmake /NOLOGO /F Makefile.win
+          nmake /NOLOGO /F Makefile.win install
+          Pop-Location
       - shell: pwsh
         run: ./make.ps1 setup
       - shell: pwsh

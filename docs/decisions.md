@@ -68,3 +68,7 @@ The worker adds `UNAUTHORIZED` (401), `INVALID_IFC`, `WORKER_CRASHED`, `INVALID_
 - The session cookie is httponly and SameSite=Lax. There is no CSRF token, because the SPA is same-origin through the Vite proxy.
 - Tests abort unless the database name starts with `naseej_test`, after a test run once loaded fixtures into the development database.
 - No endpoint yet promotes a rule to cross-programme (`programme_id` null). The matcher and safety rules already support such rules.
+
+## 2026-12-10: CI runs Docker on Linux, native Postgres on macOS and Windows
+
+The first CI run failed on both jobs. GitHub's macOS runners have Docker without the Compose plugin, and its Windows runners cannot pull Linux images. CI now has three jobs. `linux` runs the full Docker path (`make setup`, `make test`, `make lint`). `macos` and `windows` set `NASEEJ_SERVICES=native`: a Postgres installed on the runner (Homebrew `postgresql@17` with `pgvector`; the Windows image's own PostgreSQL with pgvector built by `nmake`), and the task runner skips Docker. `make dev` in native mode starts the worker with `uv`, so developers without Docker can also run the stack.

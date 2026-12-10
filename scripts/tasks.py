@@ -11,6 +11,7 @@ from __future__ import annotations
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -82,7 +83,26 @@ def wait_for_postgres(timeout_s: int = 60) -> None:
     sys.exit("[naseej] postgres did not become ready")
 
 
+def native_services() -> bool:
+    """NASEEJ_SERVICES=native: Postgres runs outside Docker and `dev` runs the worker with uv (CI, no-Docker hosts)."""
+    return ENV.get("NASEEJ_SERVICES", "docker") == "native"
+
+
+def wait_for_tcp(host: str, port: int, timeout_s: int = 60) -> None:
+    deadline = time.time() + timeout_s
+    while time.time() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=2):
+                return
+        except OSError:
+            time.sleep(1)
+    sys.exit(f"[naseej] nothing is listening on {host}:{port}")
+
+
 def services_up() -> None:
+    if native_services():
+        wait_for_tcp(ENV.get("POSTGRES_HOST", "127.0.0.1"), int(ENV.get("POSTGRES_PORT", "5432")))
+        return
     compose("up", "-d", "--build", "postgres", "ifc-worker")
     wait_for_postgres()
 
@@ -127,6 +147,9 @@ def dev() -> None:
         "jobs": ([tool("ruby"), "bin/jobs"], BACKEND),
         "vite": ([tool("npm"), "run", "dev"], FRONTEND),
     }
+    if native_services():
+        worker_port = ENV.get("IFC_WORKER_PORT", "8001")
+        procs["worker"] = ([tool("uv"), "run", "uvicorn", "app.main:app", "--port", worker_port], WORKER)
     flags = subprocess.CREATE_NEW_PROCESS_GROUP if IS_WINDOWS else 0  # type: ignore[attr-defined]
     running = {
         name: subprocess.Popen(cmd, cwd=cwd, env=ENV, creationflags=flags) for name, (cmd, cwd) in procs.items()
@@ -190,7 +213,8 @@ def demo() -> None:
 
 
 def clean() -> None:
-    compose("down")
+    if not native_services():
+        compose("down")
     for path in (FRONTEND / "dist", FRONTEND / "test-results", FRONTEND / "playwright-report"):
         shutil.rmtree(path, ignore_errors=True)
     keep = {"contractor_a.ifc", "contractor_b.ifc", "contractor_a.answer_key.json", "contractor_b.answer_key.json"}
