@@ -1,0 +1,28 @@
+.env
+.DS_Store
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Generated reference index (buildingSMART CC BY-ND material, SPEC §7d)
+data/reference/*.json
+data/reference/cache/
+
+# Downloaded corpus files and generated samples
+data/corpus/*
+!data/corpus/corpus.yml
+!data/corpus/profile.jsonl
+!data/corpus/summary.md
+!data/corpus/.gitkeep
+data/samples/*
+!data/samples/.gitkeep
+!data/samples/contractor_a.ifc
+!data/samples/contractor_b.ifc
+!data/samples/contractor_a.answer_key.json
+!data/samples/contractor_b.answer_key.json
+
+# Decision trail is a working file
+.audit/

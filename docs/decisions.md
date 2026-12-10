@@ -1,0 +1,35 @@
+# Decisions
+
+Changes from `SPEC.md`, and choices the spec left open. Newest last.
+
+## 2026-12-10: Concept URIs use our own `ifc4x3:` scheme
+
+bSDD has no URI for a (pset, property) pair, so a bSDD URI cannot be the unique key for property concepts (SPEC §6 asks for both). `Concept.uri` uses `ifc4x3:<Pset>.<Prop>`, `ifc4x3:<Class>`, `ifc4x3:<Class>/<TYPE>` and `ifc4x3:<Class>.<Attribute>`. The bSDD URI is a separate nullable `bsdd_uri` column. See `docs/contracts.md` §1.
+
+## 2026-12-10: No embeddings in the MVP
+
+SPEC §6 and §8 ask for vector similarity on definitions. Claude has no embeddings API, and adding a second AI vendor is out of scope for the demo. Candidate ranking uses `pg_trgm` similarity on names plus Postgres full-text rank on definitions. Postgres still runs the `pgvector` image, so an embedding column can be added later without changing the database image.
+
+## 2026-12-10: Transforms are chains, and the worker owns them
+
+SPEC §7c lists `split(pattern, [targets])`. We model each target with its own transform chain (`split` with a regex group, then `parse_number`), so one field splits into several targets with no special case. The worker implements the closed list once. Rails gets sample previews from a new worker endpoint, `POST /preview`, instead of re-implementing transforms in Ruby.
+
+## 2026-12-10: Two extra worker endpoints
+
+`POST /preview` (transform previews for the review screen) and `POST /score` (recall against an answer key, for the scorecard). SPEC §9 lists only parse, repair, validate and health.
+
+## 2026-12-10: `/repair` returns the file as base64 in JSON
+
+The repair response needs both the new file and a per-element report of what changed. Base64 in one JSON body is the simplest shape that works across Docker and a native Rails process. It costs about 33 % more bytes, which is acceptable up to the 200 MB upload limit. Revisit with a shared volume or object storage if large files become slow.
+
+## 2026-12-10: One Python task runner instead of foreman and Start-Job
+
+`Makefile` and `make.ps1` both call `scripts/tasks.py` (standard library only). `make dev` supervises Rails, Solid Queue and Vite itself and stops all three on one Ctrl-C, on macOS and Windows. This removes the foreman/overmind dependency named in SPEC §12 and keeps the two wrappers identical by construction.
+
+## 2026-12-10: Postgres on host port 5433
+
+The Docker Postgres maps to host port 5433 (`POSTGRES_PORT`), so it does not clash with a local Postgres on 5432.
+
+## 2026-12-10: Optional answer key on upload
+
+SPEC §15.5 wants recall from `score.py` on the scorecard. `POST /programmes/:id/uploads` accepts an optional `answer_key` file. When present, Rails asks the worker's `/score` for recall and precision. Real files have no answer key, and the scorecard labels them as real-file results.

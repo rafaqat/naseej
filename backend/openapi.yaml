@@ -1,0 +1,657 @@
+openapi: 3.1.0
+info:
+  title: Naseej API
+  version: 0.1.0
+  description: |
+    Public JSON API of the Naseej Rails backend. The front end generates its TypeScript types from this file
+    (`npm run gen:api`). Authentication is a signed session cookie set by `POST /api/v1/session`.
+    Every error response has the body `{"error": {"code": "...", "message": "..."}}`.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /session:
+    get:
+      operationId: getSession
+      summary: Current user
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/SessionResponse" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createSession
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: Signed in, content: { application/json: { schema: { $ref: "#/components/schemas/SessionResponse" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteSession
+      responses:
+        "204": { description: Signed out }
+
+  /programmes:
+    get:
+      operationId: listProgrammes
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [programmes]
+                properties:
+                  programmes: { type: array, items: { $ref: "#/components/schemas/Programme" } }
+  /programmes/{id}:
+    get:
+      operationId: getProgramme
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Programme" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /programmes/{id}/uploads:
+    get:
+      operationId: listUploads
+      description: Contractors see only their own company's uploads.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [uploads]
+                properties:
+                  uploads: { type: array, items: { $ref: "#/components/schemas/Upload" } }
+    post:
+      operationId: createUpload
+      description: |
+        Upload an IFC file. Only `contractor` users (for their own company) and `admin` users may upload.
+        The optional `answer_key` is the `answer_key.json` of a generated test file; when present the
+        scorecard shows recall against it.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                answer_key: { type: string, format: binary }
+                company_id: { type: string, format: uuid, description: Admin only. Defaults to the user's company. }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Upload" } } } }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+
+  /uploads/{id}:
+    get:
+      operationId: getUpload
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Upload" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /uploads/{id}/file:
+    get:
+      operationId: getUploadFile
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - name: variant
+          in: query
+          required: false
+          schema: { type: string, enum: [original, repaired], default: original }
+      responses:
+        "200": { description: The IFC file, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+        "404": { $ref: "#/components/responses/Error" }
+  /uploads/{id}/elements:
+    get:
+      operationId: listElements
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - name: filter
+          in: query
+          required: false
+          schema: { type: string, enum: [all, changed, issues], default: all }
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, default: 1 }
+      responses:
+        "200":
+          description: OK. 100 elements per page.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [elements, page, per_page, total]
+                properties:
+                  elements: { type: array, items: { $ref: "#/components/schemas/ElementSummary" } }
+                  page: { type: integer }
+                  per_page: { type: integer }
+                  total: { type: integer }
+  /uploads/{id}/check_results:
+    get:
+      operationId: listCheckResults
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [check_results]
+                properties:
+                  check_results: { type: array, items: { $ref: "#/components/schemas/CheckResult" } }
+
+  /elements/{id}:
+    get:
+      operationId: getElement
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/ElementDetail" } } } }
+        "404": { $ref: "#/components/responses/Error" }
+
+  /review:
+    get:
+      operationId: getReviewQueue
+      description: Proposed mapping rules for a programme, grouped by source key. Engineers, owners and admins only.
+      parameters:
+        - name: programme_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups]
+                properties:
+                  groups: { type: array, items: { $ref: "#/components/schemas/ReviewGroup" } }
+
+  /mapping_rules:
+    get:
+      operationId: listMappingRules
+      description: The library browser.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/RuleStatus" }
+        - name: programme_id
+          in: query
+          required: false
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search over source pset, source property and target concept.
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rules]
+                properties:
+                  rules: { type: array, items: { $ref: "#/components/schemas/MappingRule" } }
+  /mapping_rules/{id}:
+    patch:
+      operationId: updateMappingRule
+      description: |
+        Correct a proposed rule (engineer only). The rule stays `proposed` and `proposed_by` becomes `user`.
+        The response carries fresh sample previews.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome, targets]
+              properties:
+                outcome: { $ref: "#/components/schemas/Outcome" }
+                targets: { type: array, items: { $ref: "#/components/schemas/TargetInput" } }
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/Proposal" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /mapping_rules/{id}/approve:
+    post:
+      operationId: approveMappingRule
+      description: Engineer only. Approving one rule rejects the other proposals for the same source key.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MappingRule" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /mapping_rules/{id}/reject:
+    post:
+      operationId: rejectMappingRule
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200": { description: OK, content: { application/json: { schema: { $ref: "#/components/schemas/MappingRule" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+  /mapping_rules/bulk_approve:
+    post:
+      operationId: bulkApproveMappingRules
+      description: |
+        Approve every rank-1 proposed rule in the programme with confidence >= `min_confidence` (at least 0.9)
+        that is not safety-critical and whose outcome is not `no_match`. Safety-critical rules are never bulk-approved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [programme_id]
+              properties:
+                programme_id: { type: string, format: uuid }
+                min_confidence: { type: number, minimum: 0.9, maximum: 1, default: 0.9 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [approved, skipped_safety_critical]
+                properties:
+                  approved: { type: integer }
+                  skipped_safety_critical: { type: integer }
+
+  /concepts:
+    get:
+      operationId: searchConcepts
+      description: Search the reference model, for choosing or editing a target on the review screen.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: kind, in: query, required: false, schema: { $ref: "#/components/schemas/ConceptKind" } }
+        - { name: ifc_class, in: query, required: false, description: Limit to concepts applicable to this class or its supertypes., schema: { type: string } }
+        - { name: programme_id, in: query, required: false, description: Include this programme's extension concepts., schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: OK. At most 25 results.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [concepts]
+                properties:
+                  concepts: { type: array, items: { $ref: "#/components/schemas/Concept" } }
+
+  /programmes/{id}/scorecards:
+    get:
+      operationId: listScorecards
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scorecards]
+                properties:
+                  scorecards: { type: array, items: { $ref: "#/components/schemas/Scorecard" } }
+
+  /programmes/{id}/rule_sets:
+    get:
+      operationId: listRuleSets
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [rule_sets]
+                properties:
+                  rule_sets: { type: array, items: { $ref: "#/components/schemas/RuleSet" } }
+    post:
+      operationId: createRuleSet
+      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one.
+      parameters: [{ $ref: "#/components/parameters/Id" }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                name: { type: string }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSet" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: session_id
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+
+    Role: { type: string, enum: [contractor, engineer, owner, admin] }
+    UploadStatus: { type: string, enum: [queued, parsing, mapping, awaiting_review, repairing, checking, done, failed] }
+    Outcome: { type: string, enum: [property, classify, transform, extension, keep, no_match] }
+    RuleStatus: { type: string, enum: [proposed, approved, rejected, superseded] }
+    ConceptKind: { type: string, enum: [class, predefined_type, attribute, property] }
+    ConceptSource: { type: string, enum: [ifc, bsdd, programme] }
+
+    Company:
+      type: object
+      required: [id, name, kind]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { type: string, enum: [contractor, owner, pmc] }
+    User:
+      type: object
+      required: [id, email, name, role, company]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        company: { $ref: "#/components/schemas/Company" }
+    SessionResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: "#/components/schemas/User" }
+    Programme:
+      type: object
+      required: [id, name, description, code]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        description: { type: string }
+        code: { type: string, description: "Identifier used in CPset_<code>, e.g. DemoProgramme" }
+
+    UploadStats:
+      type: object
+      description: Counters filled in as the pipeline runs. Missing keys mean "not computed yet".
+      properties:
+        element_count: { type: integer }
+        property_count: { type: integer }
+        nonstandard_property_count: { type: integer }
+        source_key_count: { type: integer }
+        auto_applied_count: { type: integer, description: Property values repaired by already-approved library rules. }
+        proposed_count: { type: integer }
+        pending_review_count: { type: integer }
+        elements_changed: { type: integer }
+        elements_reclassified: { type: integer }
+        properties_written: { type: integer }
+    Upload:
+      type: object
+      required: [id, programme_id, company, file_name, status, stats, created_at, has_repaired_file]
+      properties:
+        id: { type: string, format: uuid }
+        programme_id: { type: string, format: uuid }
+        company: { $ref: "#/components/schemas/Company" }
+        uploaded_by: { type: string, description: User name }
+        file_name: { type: string }
+        ifc_schema: { type: [string, "null"], enum: [IFC2X3, IFC4, IFC4X3, null] }
+        authoring_tool: { type: [string, "null"] }
+        source_tool: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/UploadStatus" }
+        error: { type: [string, "null"] }
+        stats: { $ref: "#/components/schemas/UploadStats" }
+        has_repaired_file: { type: boolean }
+        has_answer_key: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    ElementSummary:
+      type: object
+      required: [id, global_id, ifc_class, name, changed, issue_count, status]
+      properties:
+        id: { type: string, format: uuid }
+        global_id: { type: string }
+        ifc_class: { type: string, description: Class after repair. }
+        original_ifc_class: { type: string }
+        predefined_type: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        storey: { type: [string, "null"] }
+        changed: { type: boolean }
+        issue_count: { type: integer, description: Failed IDS specifications after repair. }
+        status:
+          type: string
+          enum: [repaired, failing, passing]
+          description: "failing if issue_count > 0 after repair; else repaired if changed; else passing"
+    PropertyValue:
+      type: object
+      required: [pset_name, prop_name, value, source, is_standard]
+      properties:
+        pset_name: { type: string }
+        prop_name: { type: string }
+        value: { description: JSON scalar or null }
+        unit: { type: [string, "null"] }
+        value_type: { type: [string, "null"] }
+        source: { type: string, enum: [instance, type, repair] }
+        is_standard: { type: boolean }
+    MappingApplication:
+      type: object
+      required: [id, mapping_rule_id, outcome, before, after, applied_at]
+      properties:
+        id: { type: string, format: uuid }
+        mapping_rule_id: { type: string, format: uuid }
+        outcome: { $ref: "#/components/schemas/Outcome" }
+        before: { type: object }
+        after: { type: array, items: { type: object } }
+        applied_at: { type: string, format: date-time }
+    IdsElementResult:
+      type: object
+      required: [phase, specification, passed]
+      properties:
+        phase: { type: string, enum: [before_repair, after_repair] }
+        specification: { type: string }
+        passed: { type: boolean }
+        reason: { type: [string, "null"] }
+    ElementDetail:
+      type: object
+      required: [element, properties_before, properties_after, applications, ids_results]
+      properties:
+        element: { $ref: "#/components/schemas/ElementSummary" }
+        properties_before: { type: array, items: { $ref: "#/components/schemas/PropertyValue" } }
+        properties_after: { type: array, items: { $ref: "#/components/schemas/PropertyValue" } }
+        applications: { type: array, items: { $ref: "#/components/schemas/MappingApplication" } }
+        ids_results: { type: array, items: { $ref: "#/components/schemas/IdsElementResult" } }
+
+    Concept:
+      type: object
+      required: [id, uri, source, kind, label, is_extension]
+      properties:
+        id: { type: string, format: uuid }
+        uri: { type: string, description: "ifc4x3:Pset_DoorCommon.FireRating, ifc4x3:IfcDoor, urn:programme:..." }
+        label: { type: string, description: "Display name, e.g. Pset_DoorCommon.FireRating or IfcUnitaryEquipment / AIRCONDITIONINGUNIT" }
+        source: { $ref: "#/components/schemas/ConceptSource" }
+        kind: { $ref: "#/components/schemas/ConceptKind" }
+        ifc_class: { type: [string, "null"] }
+        attribute_name: { type: [string, "null"] }
+        predefined_type: { type: [string, "null"] }
+        pset_name: { type: [string, "null"] }
+        prop_name: { type: [string, "null"] }
+        value_type: { type: [string, "null"] }
+        unit_kind: { type: [string, "null"] }
+        allowed_values: { type: [array, "null"], items: { type: string } }
+        definition: { type: [string, "null"] }
+        doc_url: { type: [string, "null"] }
+        bsdd_uri: { type: [string, "null"] }
+        is_extension: { type: boolean, description: True for programme extensions. Show a "not standard" label. }
+        safety_critical: { type: boolean }
+    Transform:
+      type: object
+      required: [name, args]
+      properties:
+        name: { type: string, enum: [trim, parse_number, parse_bool, unit, enum_map, split] }
+        args: { type: object }
+    Target:
+      type: object
+      required: [concept, transforms]
+      properties:
+        concept: { $ref: "#/components/schemas/Concept" }
+        transforms: { type: array, items: { $ref: "#/components/schemas/Transform" } }
+    TargetInput:
+      type: object
+      required: [transforms]
+      description: Give concept_id or concept_uri. For a new programme extension give extension_name instead.
+      properties:
+        concept_id: { type: string, format: uuid }
+        concept_uri: { type: string }
+        extension_name: { type: string }
+        transforms: { type: array, items: { $ref: "#/components/schemas/Transform" } }
+    SourceKey:
+      type: object
+      required: [source_pset, source_prop]
+      properties:
+        source_tool: { type: [string, "null"] }
+        source_manufacturer: { type: [string, "null"] }
+        source_pset: { type: string }
+        source_prop: { type: string }
+        source_unit: { type: [string, "null"] }
+        applies_to_ifc_class: { type: [string, "null"] }
+    MappingRule:
+      type: object
+      required: [id, source, outcome, targets, status, confidence, safety_critical, proposed_by]
+      properties:
+        id: { type: string, format: uuid }
+        source: { $ref: "#/components/schemas/SourceKey" }
+        outcome: { $ref: "#/components/schemas/Outcome" }
+        targets: { type: array, items: { $ref: "#/components/schemas/Target" } }
+        status: { $ref: "#/components/schemas/RuleStatus" }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+        rationale: { type: [string, "null"] }
+        safety_critical: { type: boolean }
+        proposed_by: { type: string, enum: [ai, user] }
+        approved_by: { type: [string, "null"], description: Approver name }
+        approved_at: { type: [string, "null"], format: date-time }
+        programme_id: { type: [string, "null"], format: uuid }
+        times_applied: { type: integer }
+    Sample:
+      type: object
+      required: [before, after]
+      properties:
+        before: { description: Source value }
+        after:
+          type: array
+          description: One entry per target, in target order.
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label: { type: string }
+              value: {}
+              error: { type: [string, "null"] }
+    Proposal:
+      type: object
+      required: [rank, rule, samples]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        rule: { $ref: "#/components/schemas/MappingRule" }
+        samples: { type: array, maxItems: 3, items: { $ref: "#/components/schemas/Sample" } }
+    ReviewGroup:
+      type: object
+      required: [key, source, element_count, ifc_classes, upload_ids, proposals]
+      properties:
+        key: { type: string, description: Stable group id derived from the source key. }
+        source: { $ref: "#/components/schemas/SourceKey" }
+        element_count: { type: integer }
+        ifc_classes: { type: array, items: { type: string } }
+        upload_ids: { type: array, items: { type: string, format: uuid } }
+        proposals: { type: array, items: { $ref: "#/components/schemas/Proposal" } }
+
+    SpecificationResult:
+      type: object
+      required: [name, status, applicable, passed, failed]
+      properties:
+        name: { type: string }
+        status: { type: boolean }
+        applicable: { type: integer }
+        passed: { type: integer }
+        failed: { type: integer }
+    CheckResult:
+      type: object
+      required: [id, phase, rule_set, passed, failed, pass_rate, specifications]
+      properties:
+        id: { type: string, format: uuid }
+        phase: { type: string, enum: [before_repair, after_repair] }
+        rule_set: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        passed: { type: integer }
+        failed: { type: integer }
+        pass_rate: { type: number }
+        specifications: { type: array, items: { $ref: "#/components/schemas/SpecificationResult" } }
+    Scorecard:
+      type: object
+      required: [id, upload_id, company, file_name, created_at, recovered_props, auto_recovered_props, unmapped_props, reclassified_elements, score, is_generated]
+      properties:
+        id: { type: string, format: uuid }
+        upload_id: { type: string, format: uuid }
+        company: { $ref: "#/components/schemas/Company" }
+        file_name: { type: string }
+        created_at: { type: string, format: date-time }
+        recovered_props: { type: integer }
+        auto_recovered_props: { type: integer, description: Recovered by rules approved before this upload arrived (no human step). }
+        unmapped_props: { type: integer }
+        unmapped_safety_critical: { type: integer }
+        reclassified_elements: { type: integer }
+        ids_pass_rate_before: { type: [number, "null"] }
+        ids_pass_rate_after: { type: [number, "null"] }
+        score: { type: number, description: 0-100 }
+        is_generated: { type: boolean, description: True when an answer key was supplied. }
+        recall: { type: [number, "null"], description: Against the answer key. Null for real files; never call it accuracy. }
+        precision: { type: [number, "null"] }
+    RuleSet:
+      type: object
+      required: [id, name, active, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        active: { type: boolean }
+        specification_count: { type: integer }
+        created_at: { type: string, format: date-time }

@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: naseej
+      POSTGRES_PASSWORD: naseej
+      POSTGRES_DB: naseej_development
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "naseej"]
+      interval: 2s
+      retries: 30
+
+  ifc-worker:
+    build: ./ifc-worker
+    environment:
+      IFC_WORKER_TOKEN: ${IFC_WORKER_TOKEN:-dev-worker-token}
+      WORKER_TIMEOUT_S: ${WORKER_TIMEOUT_S:-120}
+    ports:
+      - "127.0.0.1:${IFC_WORKER_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 5s
+      retries: 20
+
+volumes:
+  pgdata:
