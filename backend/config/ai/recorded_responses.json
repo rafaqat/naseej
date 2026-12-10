@@ -1,0 +1,220 @@
+{
+  "_comment": "Recorded AI answers for the fake proposer (docs/demo-fixtures.md). Keyed by '<source pset>.<source prop>'. Any other key gets no_match.",
+  "responses": {
+    "Identity Data.Family": [
+      {
+        "outcome": "classify",
+        "confidence": 0.88,
+        "rationale": "The family name 'Split AC 35kW' names an air conditioning unit, so the proxy is an IfcUnitaryEquipment with predefined type AIRCONDITIONINGUNIT. The match step leaves other proxies, such as planters, unchanged.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:IfcUnitaryEquipment/AIRCONDITIONINGUNIT",
+            "transforms": [
+              {
+                "name": "match",
+                "args": {
+                  "pattern": "split ac|air ?con"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Mechanical.Cooling_kW_Mfr": [
+      {
+        "outcome": "property",
+        "confidence": 0.93,
+        "rationale": "Cooling capacity from the manufacturer in kilowatts. The standard property is SensibleCoolingCapacity in watts, so the value is converted from kW to W.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity",
+            "transforms": [
+              {
+                "name": "unit",
+                "args": {
+                  "from": "kW",
+                  "to": "W"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "outcome": "property",
+        "confidence": 0.31,
+        "rationale": "Less likely: the field could hold the latent part of the cooling capacity, but the name does not say so.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.LatentCoolingCapacity",
+            "transforms": [
+              {
+                "name": "unit",
+                "args": {
+                  "from": "kW",
+                  "to": "W"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Other.AssetTag_NEOM": [
+      {
+        "outcome": "extension",
+        "confidence": 0.82,
+        "rationale": "An owner-specific asset tag. IFC has no standard property for it, so it becomes the programme extension asset-tag.",
+        "targets": [
+          {
+            "extension_name": "asset-tag",
+            "transforms": []
+          }
+        ]
+      }
+    ],
+    "Identity Data.FR_Rating": [
+      {
+        "outcome": "transform",
+        "confidence": 0.9,
+        "rationale": "FR_Rating holds a fire resistance duration such as '60 min'. Pset_DoorCommon.FireRating expects a class label, so the number is read and written as EI60.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_DoorCommon.FireRating",
+            "transforms": [
+              {
+                "name": "parse_number",
+                "args": {}
+              },
+              {
+                "name": "format",
+                "args": {
+                  "template": "EI{}"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Dimensions.Size": [
+      {
+        "outcome": "transform",
+        "confidence": 0.86,
+        "rationale": "Size holds width and height as '900x2100' in millimetres. They split into the door's OverallWidth and OverallHeight attributes.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:IfcDoor.OverallWidth",
+            "transforms": [
+              {
+                "name": "split",
+                "args": {
+                  "pattern": "(\\d+)\\s*[xX]\\s*(\\d+)",
+                  "group": 1
+                }
+              },
+              {
+                "name": "parse_number",
+                "args": {}
+              }
+            ]
+          },
+          {
+            "concept_uri": "ifc4x3:IfcDoor.OverallHeight",
+            "transforms": [
+              {
+                "name": "split",
+                "args": {
+                  "pattern": "(\\d+)\\s*[xX]\\s*(\\d+)",
+                  "group": 2
+                }
+              },
+              {
+                "name": "parse_number",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Identity Data.Ext": [
+      {
+        "outcome": "property",
+        "confidence": 0.92,
+        "rationale": "Ext with Yes or No values says whether the wall is external, which is Pset_WallCommon.IsExternal.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_WallCommon.IsExternal",
+            "transforms": [
+              {
+                "name": "parse_bool",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Phasing.Status": [
+      {
+        "outcome": "transform",
+        "confidence": 0.91,
+        "rationale": "Phasing status as free text. Pset_WallCommon.Status is an enumeration, so the text maps to NEW, EXISTING, DEMOLISH or TEMPORARY.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_WallCommon.Status",
+            "transforms": [
+              {
+                "name": "enum_map",
+                "args": {
+                  "map": {
+                    "new": "NEW",
+                    "existing": "EXISTING",
+                    "demolish": "DEMOLISH",
+                    "temporary": "TEMPORARY"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Structural.LoadBearing_YN": [
+      {
+        "outcome": "property",
+        "confidence": 0.94,
+        "rationale": "LoadBearing_YN with Y or N says whether the slab carries loads, which is Pset_SlabCommon.LoadBearing.",
+        "targets": [
+          {
+            "concept_uri": "ifc4x3:Pset_SlabCommon.LoadBearing",
+            "transforms": [
+              {
+                "name": "parse_bool",
+                "args": {}
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "Other.Workset": [
+      {
+        "outcome": "keep",
+        "confidence": 0.97,
+        "rationale": "Revit workset: tool housekeeping with no meaning for the owner. Keep it as it is.",
+        "targets": []
+      }
+    ],
+    "Phasing.Phase Created": [
+      {
+        "outcome": "keep",
+        "confidence": 0.96,
+        "rationale": "Revit phase: tool housekeeping. Keep it as it is.",
+        "targets": []
+      }
+    ]
+  }
+}

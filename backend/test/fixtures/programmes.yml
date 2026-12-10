@@ -1,0 +1,9 @@
+demo:
+  name: Demo Programme
+  code: DemoProgramme
+  description: Test programme.
+
+other:
+  name: Other Programme
+  code: OtherProgramme
+  description: A second programme.

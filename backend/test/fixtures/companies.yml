@@ -1,0 +1,15 @@
+al_bina:
+  name: Al Bina Contracting
+  kind: contractor
+
+gulf_mep:
+  name: Gulf MEP Contractors
+  kind: contractor
+
+pmc:
+  name: Programme PMC
+  kind: pmc
+
+owner:
+  name: Programme Owner
+  kind: owner

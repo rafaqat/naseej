@@ -1,0 +1,35 @@
+<% digest = BCrypt::Password.create("secret-pass", cost: BCrypt::Engine::MIN_COST) %>
+contractor_a:
+  email_address: contractor.a@naseej.test
+  name: Contractor A
+  role: contractor
+  company: al_bina
+  password_digest: <%= digest %>
+
+contractor_b:
+  email_address: contractor.b@naseej.test
+  name: Contractor B
+  role: contractor
+  company: gulf_mep
+  password_digest: <%= digest %>
+
+engineer:
+  email_address: engineer@naseej.test
+  name: Programme Engineer
+  role: engineer
+  company: pmc
+  password_digest: <%= digest %>
+
+owner:
+  email_address: owner@naseej.test
+  name: Programme Owner
+  role: owner
+  company: owner
+  password_digest: <%= digest %>
+
+admin:
+  email_address: admin@naseej.test
+  name: Administrator
+  role: admin
+  company: owner
+  password_digest: <%= digest %>

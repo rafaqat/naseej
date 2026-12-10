@@ -1,0 +1,43 @@
+# Safety-critical targets (SPEC §8). A mapping rule that targets one of these is never auto-approved,
+# and once approved it is reused only within the programme that approved it.
+
+# Any property whose name contains one of these words.
+property_name_contains:
+  - FireRating
+  - FireExit
+  - LoadBearing
+  - IsExternal
+  - HandicapAccessible
+  - SmokeStop
+  - Combustible
+  - SurfaceSpreadOfFlame
+
+# Fire- and egress-related properties in the common sets of doors, walls, slabs and stairs.
+common_psets:
+  pset_pattern: "^Pset_(Door|Wall|Slab|Stair|StairFlight)Common$"
+  property_name_contains:
+    - Fire
+    - Smoke
+    - Egress
+    - Exit
+    - Escape
+    - Evacuation
+
+# A classify outcome into one of these fire- or structure-related classes.
+classes:
+  - IfcBeam
+  - IfcColumn
+  - IfcDoor
+  - IfcFooting
+  - IfcMember
+  - IfcPile
+  - IfcPlate
+  - IfcRamp
+  - IfcRampFlight
+  - IfcRoof
+  - IfcSlab
+  - IfcStair
+  - IfcStairFlight
+  - IfcWall
+  - IfcFireSuppressionTerminal
+  - IfcAlarm

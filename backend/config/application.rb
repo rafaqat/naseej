@@ -18,7 +18,13 @@ require "rails/test_unit/railtie"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-module Backend
+if Rails.env.local?
+  Dotenv.load(File.expand_path("../../.env", __dir__))
+  # The repo-root .env points DATABASE_URL at naseej_development; tests must use naseej_test from database.yml.
+  ENV.delete("DATABASE_URL") if Rails.env.test?
+end
+
+module Naseej
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
@@ -40,5 +46,15 @@ module Backend
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # The SPA reaches Rails same-origin through the Vite proxy and authenticates with a signed cookie.
+    config.middleware.use ActionDispatch::Cookies
+
+    config.generators { |g| g.orm :active_record, primary_key_type: :uuid }
+
+    # Files are served only through authorised API endpoints.
+    config.active_storage.draw_routes = false
+
+    config.x.max_upload_mb = Integer(ENV.fetch("MAX_UPLOAD_MB", "200"))
   end
 end

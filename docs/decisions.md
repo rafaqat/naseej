@@ -53,3 +53,18 @@ That Open's viewer draws a lime-green logo by default; `world.renderer.showLogo 
 ## 2026-12-10: Worker error codes beyond the contract
 
 The worker adds `UNAUTHORIZED` (401), `INVALID_IFC`, `WORKER_CRASHED`, `INVALID_TRANSFORM`, `INVALID_PLAN`, `INVALID_REQUEST`, `INVALID_ANSWER_KEY` (422), `TIMEOUT` (504) and `INTERNAL_ERROR` (500), all in the `{"error":{"code","message"}}` shape.
+
+## 2026-12-10: Backend pipeline choices
+
+- Library matching and AI proposals run in one `MapJob` (status `mapping`). Matching is cheap to repeat, and reusing pending rules makes a retry safe.
+- The confidence floor (0.5) turns only the rank-1 proposal into `no_match`. Lower-ranked alternatives stay visible, so the review screen can offer them.
+- AI rules get `source_manufacturer = nil`, and `applies_to_ifc_class` is the group's class only when the group has one class.
+- Unit checks: both units of a `unit` step must be in one family; `from` must equal `source_unit` when the file states one; the `to` family must equal the concept's `unit_kind`. A failed check makes the proposal `no_match`. Values stay in project units (millimetre in the demo).
+- `enum_map` outputs must be in the concept's `allowed_values`.
+- A `no_match` rule blocks its upload until an engineer rejects or corrects it; approving it returns 422.
+- Score = after-repair IDS pass rate × 100, minus 10 per unmapped safety-critical field. With no active rule set, the base is the share of mapped fields.
+- `recovered_props` counts repaired property values and excludes `classify`; `auto_recovered_props` counts those whose rule was approved before the upload was created.
+- Solid Queue uses the primary database in every environment, so `bin/jobs` needs one database.
+- The session cookie is httponly and SameSite=Lax. There is no CSRF token, because the SPA is same-origin through the Vite proxy.
+- Tests abort unless the database name starts with `naseej_test`, after a test run once loaded fixtures into the development database.
+- No endpoint yet promotes a rule to cross-programme (`programme_id` null). The matcher and safety rules already support such rules.

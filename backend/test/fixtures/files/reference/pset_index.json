@@ -1,0 +1,316 @@
+{
+ "generated_at": "2026-12-10T12:00:00Z",
+ "ifcopenshell_version": "0.9.0",
+ "schema": "IFC4X3_ADD2",
+ "records": [
+  {
+   "uri": "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.SensibleCoolingCapacity",
+   "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit",
+   "prop_name": "SensibleCoolingCapacity",
+   "set_kind": "pset",
+   "value_type": "IfcPowerMeasure",
+   "property_kind": "single",
+   "unit_kind": "power",
+   "si_unit": "W",
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcUnitaryEquipment",
+     "predefined_type": "AIRCONDITIONINGUNIT"
+    },
+    {
+     "ifc_class": "IfcUnitaryEquipmentType",
+     "predefined_type": "AIRCONDITIONINGUNIT"
+    }
+   ],
+   "definition": "Test fixture: sensible cooling power of the unit.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/SensibleCoolingCapacity.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_UnitaryEquipmentTypeAirConditioningUnit.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_UnitaryEquipmentTypeAirConditioningUnit.LatentCoolingCapacity",
+   "pset_name": "Pset_UnitaryEquipmentTypeAirConditioningUnit",
+   "prop_name": "LatentCoolingCapacity",
+   "set_kind": "pset",
+   "value_type": "IfcPowerMeasure",
+   "property_kind": "single",
+   "unit_kind": "power",
+   "si_unit": "W",
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcUnitaryEquipment",
+     "predefined_type": "AIRCONDITIONINGUNIT"
+    },
+    {
+     "ifc_class": "IfcUnitaryEquipmentType",
+     "predefined_type": "AIRCONDITIONINGUNIT"
+    }
+   ],
+   "definition": "Test fixture: latent cooling power of the unit.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/LatentCoolingCapacity.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_UnitaryEquipmentTypeAirConditioningUnit.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_DoorCommon.FireRating",
+   "pset_name": "Pset_DoorCommon",
+   "prop_name": "FireRating",
+   "set_kind": "pset",
+   "value_type": "IfcLabel",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcDoor",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcDoorType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: fire resistance class of the element.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/FireRating.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_DoorCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_DoorCommon.IsExternal",
+   "pset_name": "Pset_DoorCommon",
+   "prop_name": "IsExternal",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcDoor",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcDoorType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the element faces the outside.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IsExternal.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_DoorCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_DoorCommon.FireExit",
+   "pset_name": "Pset_DoorCommon",
+   "prop_name": "FireExit",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcDoor",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcDoorType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the door is an exit in case of fire.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/FireExit.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_DoorCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_WallCommon.IsExternal",
+   "pset_name": "Pset_WallCommon",
+   "prop_name": "IsExternal",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcWall",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcWallType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the element faces the outside.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IsExternal.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_WallCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_WallCommon.Status",
+   "pset_name": "Pset_WallCommon",
+   "prop_name": "Status",
+   "set_kind": "pset",
+   "value_type": "IfcLabel",
+   "property_kind": "enumerated",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": [
+    "NEW",
+    "EXISTING",
+    "DEMOLISH",
+    "TEMPORARY",
+    "OTHER",
+    "NOTKNOWN",
+    "UNSET"
+   ],
+   "applicable": [
+    {
+     "ifc_class": "IfcWall",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcWallType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: renovation status such as new or existing.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Status.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_WallCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_WallCommon.FireRating",
+   "pset_name": "Pset_WallCommon",
+   "prop_name": "FireRating",
+   "set_kind": "pset",
+   "value_type": "IfcLabel",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcWall",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcWallType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: fire resistance class of the element.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/FireRating.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_WallCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_WallCommon.LoadBearing",
+   "pset_name": "Pset_WallCommon",
+   "prop_name": "LoadBearing",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcWall",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcWallType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the element carries loads.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/LoadBearing.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_WallCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_SlabCommon.LoadBearing",
+   "pset_name": "Pset_SlabCommon",
+   "prop_name": "LoadBearing",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcSlab",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcSlabType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the element carries loads.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/LoadBearing.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_SlabCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_SlabCommon.IsExternal",
+   "pset_name": "Pset_SlabCommon",
+   "prop_name": "IsExternal",
+   "set_kind": "pset",
+   "value_type": "IfcBoolean",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcSlab",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcSlabType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: true when the element faces the outside.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IsExternal.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_SlabCommon.htm",
+   "bsdd_uri": null
+  },
+  {
+   "uri": "ifc4x3:Pset_ManufacturerTypeInformation.Manufacturer",
+   "pset_name": "Pset_ManufacturerTypeInformation",
+   "prop_name": "Manufacturer",
+   "set_kind": "pset",
+   "value_type": "IfcLabel",
+   "property_kind": "single",
+   "unit_kind": null,
+   "si_unit": null,
+   "allowed_values": null,
+   "applicable": [
+    {
+     "ifc_class": "IfcElement",
+     "predefined_type": null
+    },
+    {
+     "ifc_class": "IfcElementType",
+     "predefined_type": null
+    }
+   ],
+   "definition": "Test fixture: company that made the product.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Manufacturer.htm",
+   "set_doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/Pset_ManufacturerTypeInformation.htm",
+   "bsdd_uri": null
+  }
+ ],
+ "_note": "Hand-written test fixture in the shape of docs/contracts.md \u00a72. Not derived from buildingSMART text."
+}

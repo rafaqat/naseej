@@ -34,6 +34,7 @@ paths:
       responses:
         "200": { description: Signed in, content: { application/json: { schema: { $ref: "#/components/schemas/SessionResponse" } } } }
         "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteSession
       responses:
@@ -95,6 +96,7 @@ paths:
                 company_id: { type: string, format: uuid, description: Admin only. Defaults to the user's company. }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Upload" } } } }
+        "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
 
@@ -143,6 +145,7 @@ paths:
                   page: { type: integer }
                   per_page: { type: integer }
                   total: { type: integer }
+        "404": { $ref: "#/components/responses/Error" }
   /uploads/{id}/check_results:
     get:
       operationId: listCheckResults
@@ -157,6 +160,7 @@ paths:
                 required: [check_results]
                 properties:
                   check_results: { type: array, items: { $ref: "#/components/schemas/CheckResult" } }
+        "404": { $ref: "#/components/responses/Error" }
 
   /elements/{id}:
     get:
@@ -185,6 +189,7 @@ paths:
                 required: [groups]
                 properties:
                   groups: { type: array, items: { $ref: "#/components/schemas/ReviewGroup" } }
+        "403": { $ref: "#/components/responses/Error" }
 
   /mapping_rules:
     get:
@@ -278,6 +283,7 @@ paths:
                 properties:
                   approved: { type: integer }
                   skipped_safety_critical: { type: integer }
+        "403": { $ref: "#/components/responses/Error" }
 
   /concepts:
     get:
@@ -344,6 +350,7 @@ paths:
                 name: { type: string }
       responses:
         "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/RuleSet" } } } }
+        "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
 
 components:
@@ -427,6 +434,7 @@ components:
         elements_changed: { type: integer }
         elements_reclassified: { type: integer }
         properties_written: { type: integer }
+        skipped_count: { type: integer, description: Repair operations the worker skipped (for example a transform found no match). }
     Upload:
       type: object
       required: [id, programme_id, company, file_name, status, stats, created_at, has_repaired_file]
@@ -519,9 +527,11 @@ components:
         prop_name: { type: [string, "null"] }
         value_type: { type: [string, "null"] }
         unit_kind: { type: [string, "null"] }
+        si_unit: { type: [string, "null"], description: "SI symbol of unit_kind, e.g. W" }
         allowed_values: { type: [array, "null"], items: { type: string } }
         definition: { type: [string, "null"] }
         doc_url: { type: [string, "null"] }
+        set_doc_url: { type: [string, "null"], description: Documentation page of the property set, for property concepts. }
         bsdd_uri: { type: [string, "null"] }
         is_extension: { type: boolean, description: True for programme extensions. Show a "not standard" label. }
         safety_critical: { type: boolean }

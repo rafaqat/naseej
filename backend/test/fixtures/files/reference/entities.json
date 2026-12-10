@@ -1,0 +1,183 @@
+{
+ "schema": "IFC4X3_ADD2",
+ "entities": [
+  {
+   "uri": "ifc4x3:IfcBuildingElementProxy",
+   "name": "IfcBuildingElementProxy",
+   "abstract": false,
+   "supertypes": [
+    "IfcBuiltElement",
+    "IfcElement",
+    "IfcProduct",
+    "IfcObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": "IfcBuildingElementProxyType",
+   "predefined_types": [
+    "COMPLEX",
+    "ELEMENT",
+    "PARTIAL",
+    "PROVISIONFORSPACE",
+    "PROVISIONFORVOID",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [],
+   "definition": "Test fixture: IfcBuildingElementProxy entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcBuildingElementProxy.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcBuildingElementProxy"
+  },
+  {
+   "uri": "ifc4x3:IfcUnitaryEquipment",
+   "name": "IfcUnitaryEquipment",
+   "abstract": false,
+   "supertypes": [
+    "IfcEnergyConversionDevice",
+    "IfcDistributionFlowElement",
+    "IfcDistributionElement",
+    "IfcElement",
+    "IfcProduct",
+    "IfcObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": "IfcUnitaryEquipmentType",
+   "predefined_types": [
+    "AIRCONDITIONINGUNIT",
+    "AIRHANDLER",
+    "DEHUMIDIFIER",
+    "ROOFTOPUNIT",
+    "SPLITSYSTEM",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [],
+   "definition": "Test fixture: IfcUnitaryEquipment entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcUnitaryEquipment.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcUnitaryEquipment"
+  },
+  {
+   "uri": "ifc4x3:IfcDoor",
+   "name": "IfcDoor",
+   "abstract": false,
+   "supertypes": [
+    "IfcBuiltElement",
+    "IfcElement",
+    "IfcProduct",
+    "IfcObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": "IfcDoorType",
+   "predefined_types": [
+    "DOOR",
+    "GATE",
+    "TRAPDOOR",
+    "BOOM_BARRIER",
+    "TURNSTILE",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [
+    {
+     "uri": "ifc4x3:IfcDoor.OverallHeight",
+     "name": "OverallHeight",
+     "type": "IfcPositiveLengthMeasure",
+     "unit_kind": "length",
+     "optional": true
+    },
+    {
+     "uri": "ifc4x3:IfcDoor.OverallWidth",
+     "name": "OverallWidth",
+     "type": "IfcPositiveLengthMeasure",
+     "unit_kind": "length",
+     "optional": true
+    }
+   ],
+   "definition": "Test fixture: IfcDoor entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcDoor.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcDoor"
+  },
+  {
+   "uri": "ifc4x3:IfcDoorType",
+   "name": "IfcDoorType",
+   "abstract": false,
+   "supertypes": [
+    "IfcBuiltElementType",
+    "IfcElementType",
+    "IfcTypeProduct",
+    "IfcTypeObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": null,
+   "predefined_types": [
+    "DOOR",
+    "GATE",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [],
+   "definition": "Test fixture: IfcDoorType entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcDoorType.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcDoorType"
+  },
+  {
+   "uri": "ifc4x3:IfcWall",
+   "name": "IfcWall",
+   "abstract": false,
+   "supertypes": [
+    "IfcBuiltElement",
+    "IfcElement",
+    "IfcProduct",
+    "IfcObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": "IfcWallType",
+   "predefined_types": [
+    "MOVABLE",
+    "PARAPET",
+    "PARTITIONING",
+    "PLUMBINGWALL",
+    "SHEAR",
+    "SOLIDWALL",
+    "STANDARD",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [],
+   "definition": "Test fixture: IfcWall entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcWall.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcWall"
+  },
+  {
+   "uri": "ifc4x3:IfcSlab",
+   "name": "IfcSlab",
+   "abstract": false,
+   "supertypes": [
+    "IfcBuiltElement",
+    "IfcElement",
+    "IfcProduct",
+    "IfcObject",
+    "IfcObjectDefinition",
+    "IfcRoot"
+   ],
+   "type_class": "IfcSlabType",
+   "predefined_types": [
+    "FLOOR",
+    "ROOF",
+    "LANDING",
+    "BASESLAB",
+    "USERDEFINED",
+    "NOTDEFINED"
+   ],
+   "attributes": [],
+   "definition": "Test fixture: IfcSlab entity.",
+   "doc_url": "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcSlab.htm",
+   "bsdd_uri": "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/IfcSlab"
+  }
+ ],
+ "_note": "Hand-written test fixture in the shape of docs/contracts.md \u00a72. Not derived from buildingSMART text."
+}
