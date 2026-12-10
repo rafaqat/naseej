@@ -92,3 +92,11 @@ jobs:
         run: ./make.ps1 setup
       - shell: pwsh
         run: ./make.ps1 test
+      - name: Diagnose Postgres on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Service -Name "postgresql*" | Format-List Name, Status
+          & "$env:PGBIN\pg_config.exe" --version
+          ruby -e 'require "pg"; puts "libpq #{PG.library_version}"; begin; c = PG.connect(host: "127.0.0.1", port: 5432, user: "naseej", password: "naseej-dev", dbname: "postgres"); puts c.exec("select version()").getvalue(0, 0); rescue => e; puts "pg gem: #{e.class}: #{e.message}"; end'
+          Get-ChildItem "$env:PGDATA\log" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Tail 60
