@@ -131,7 +131,7 @@ def dev() -> None:
     running = {
         name: subprocess.Popen(cmd, cwd=cwd, env=ENV, creationflags=flags) for name, (cmd, cwd) in procs.items()
     }
-    print(f"[naseej] dev running: API http://localhost:{port}  UI http://localhost:5173  (Ctrl-C stops all)")
+    print(f"[naseej] dev running: API http://localhost:{port}  UI http://localhost:5173  (Ctrl-C stops all)", flush=True)
 
     def stop_all(*_: object) -> None:
         for proc in running.values():
@@ -149,7 +149,7 @@ def dev() -> None:
     while True:
         for name, proc in running.items():
             if proc.poll() is not None:
-                print(f"[naseej] {name} exited with {proc.returncode}; stopping the rest")
+                print(f"[naseej] {name} exited with {proc.returncode}; stopping the rest", flush=True)
                 stop_all()
         time.sleep(1)
 

@@ -6,6 +6,7 @@ module Api
       def index
         rules = MappingRule.includes(:approved_by).order(updated_at: :desc)
         rules = rules.where(status: params[:status]) if params[:status].present?
+        rules = rules.where(status: "approved") unless current_user.can_see_review_queue?
         rules = rules.where(programme_id: [ nil, params[:programme_id] ]) if params[:programme_id].present?
         rules = search(rules, params[:q]) if params[:q].present?
         render json: { rules: ApiJson.mapping_rules(rules.limit(500).to_a) }

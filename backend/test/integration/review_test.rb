@@ -102,6 +102,13 @@ class ReviewTest < ActionDispatch::IntegrationTest
       json["rules"].map { |r| [ r.dig("source", "source_prop"), r["outcome"], r["approved_by"], r["times_applied"] ] }
 
     get api_v1_mapping_rules_path, params: { q: "SensibleCooling" }
+    assert_equal [], json["rules"]
+
+    get api_v1_mapping_rules_path, params: { status: "proposed" }
+    assert_equal [], json["rules"]
+
+    sign_in_as users(:engineer)
+    get api_v1_mapping_rules_path, params: { q: "SensibleCooling" }
     assert_equal [ "Cooling_kW_Mfr" ], json["rules"].map { |r| r.dig("source", "source_prop") }
   end
 
