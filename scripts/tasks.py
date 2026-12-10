@@ -111,7 +111,7 @@ def services_up() -> None:
 
 
 def setup() -> None:
-    for name in ("docker", "ruby", "bundle", "node", "npm", "uv"):
+    for name in ("ruby", "bundle", "node", "npm", "uv") + (() if native_services() else ("docker",)):
         tool(name)
     env_file = ROOT / ".env"
     if not env_file.exists():
