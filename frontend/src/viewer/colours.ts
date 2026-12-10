@@ -4,7 +4,8 @@ type Status = ElementSummary['status']
 
 // SPEC §11: no green; repaired, failing and passing use black, red and grey, always with a label.
 export const STATUS_COLOUR: Record<Status, string> = {
-  repaired: '#111111',
+  // Dark grey, not ink: lit faces of a near-black colour are indistinguishable from shadowed ones.
+  repaired: '#4d4d4d',
   failing: '#d7141a',
   passing: '#bdbdbd',
 }

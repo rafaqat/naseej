@@ -1,4 +1,5 @@
 import { ArrowLeft, Wrench } from 'lucide-react'
+import { describeAfter, describeBefore } from '../domain/applications'
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
@@ -253,11 +254,11 @@ export function ElementDetailView({ detail }: { detail: ElementDetail }) {
                 <span className="me-2 font-semibold">
                   {t(`review.outcome.${application.outcome}`)}
                 </span>
-                <Code>{formatValue(application.before)}</Code>
+                <Code>{describeBefore(application.before)}</Code>
                 <span className="mx-2" aria-hidden>
                   →
                 </span>
-                <Code>{application.after.map(formatValue).join(', ')}</Code>
+                <Code>{application.after.map(describeAfter).join('; ')}</Code>
                 <span className="ms-2 text-grey-600">{date(application.applied_at)}</span>
               </li>
             ))}

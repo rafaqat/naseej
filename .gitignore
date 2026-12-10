@@ -26,3 +26,6 @@ data/samples/*
 
 # Decision trail is a working file
 .audit/
+
+# Browser tool output
+.playwright-mcp/
