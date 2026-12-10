@@ -529,7 +529,7 @@ components:
       type: object
       required: [name, args]
       properties:
-        name: { type: string, enum: [trim, parse_number, parse_bool, unit, enum_map, split] }
+        name: { type: string, enum: [trim, parse_number, parse_bool, unit, enum_map, split, match, format] }
         args: { type: object }
     Target:
       type: object

@@ -108,10 +108,12 @@ A transform is `{ "name": <name>, "args": { … } }`. A target carries a chain: 
 | `unit` | `from`, `to` | number → number | `{"from":"kW","to":"W"}`: `35` → `35000` |
 | `enum_map` | `map` (object), `default` (optional) | string → string; case-insensitive key match after trim | `{"map":{"60 min":"EI60"}}`: `"60 min"` → `"EI60"` |
 | `split` | `pattern` (regex), `group` (1-based int) | string → string; the regex group | `{"pattern":"(\\d+)\\s*[xX×*]\\s*(\\d+)","group":1}`: `"900x2100"` → `"900"` |
+| `match` | `pattern` (regex, case-insensitive) | any → same value when `str(value)` matches, else an error `no match` | guards a `classify` rule: `{"pattern":"split ac|air ?con"}` passes `"Split AC 35kW"` and rejects `"Planter Box"` |
+| `format` | `template` (contains `{}` once) | any → string; numbers with no fractional part print as integers | `{"template":"EI{}"}`: `60.0` → `"EI60"` |
 
 Supported units for `unit`: length `mm, cm, m, km, in, ft`; area `mm2, cm2, m2, ft2`; volume `l, m3, ft3`; mass `g, kg, t, lb`; power `W, kW, MW, BTU/h, TR` (refrigeration ton); time `s, min, h`; temperature `C, K, F`; pressure `Pa, kPa, bar, psi`; flow `l/s, m3/s, m3/h`. A pair across families is an error.
 
-A transform that fails on a value (no number found, no regex match, no map entry and no default) returns an error for that value, never a guess. The repair skips that value and reports it.
+A transform that fails on a value (no number found, no regex match, no map entry and no default) returns an error for that value, never a guess. The repair skips that value and reports it. A `classify` target uses a `match` step so it reclassifies only the elements whose source value names the class.
 
 ## 4. Source key
 
@@ -211,7 +213,7 @@ Multipart: `file` (the original IFC) and `plan` (JSON text):
       ]
     },
     { "global_id": "…", "rule_id": "…", "outcome": "classify", "source": {"pset_name":"Identity Data","prop_name":"Family","source":"type"},
-      "targets": [ { "kind": "class", "ifc_class": "IfcUnitaryEquipment", "predefined_type": "AIRCONDITIONINGUNIT", "transforms": [] } ] },
+      "targets": [ { "kind": "class", "ifc_class": "IfcUnitaryEquipment", "predefined_type": "AIRCONDITIONINGUNIT", "transforms": [ {"name":"match","args":{"pattern":"split ac|air ?con"}} ] } ] },
     { "global_id": "…", "rule_id": "…", "outcome": "transform", "source": {"pset_name":"Dimensions","prop_name":"Size","source":"instance"},
       "targets": [
         { "kind": "attribute", "ifc_class": "IfcDoor", "attribute_name": "OverallWidth", "value_type": "IfcPositiveLengthMeasure", "transforms": [ {"name":"split","args":{"pattern":"(\\d+)\\s*[xX]\\s*(\\d+)","group":1}}, {"name":"parse_number","args":{}} ] },
