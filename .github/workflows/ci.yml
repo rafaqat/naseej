@@ -61,6 +61,8 @@ jobs:
       POSTGRES_USER: naseej
       POSTGRES_PASSWORD: naseej-dev
       DATABASE_URL: postgres://naseej:naseej-dev@127.0.0.1:5432/naseej_development
+      PGGSSENCMODE: disable
+      PGSSLMODE: disable
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
