@@ -181,7 +181,7 @@ def build() -> None:
 
 
 def demo() -> None:
-    services_up()
+    setup()
     rails("db:drop", "db:create", "db:migrate", env={**ENV, "DISABLE_DATABASE_ENVIRONMENT_CHECK": "1"})
     reference()
     rails("db:seed")
