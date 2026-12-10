@@ -44,9 +44,13 @@ jobs:
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
       - name: Start Postgres with pgvector
         run: |
-          brew install postgresql@17 pgvector
-          brew services start postgresql@17
+          brew install postgresql@17
           PG="$(brew --prefix postgresql@17)/bin"
+          git clone --branch v0.8.7 https://github.com/pgvector/pgvector.git "$RUNNER_TEMP/pgvector"
+          git -C "$RUNNER_TEMP/pgvector" checkout --detach f37c13f68b57d2c3472b2214fbcff699d6d34876
+          make -C "$RUNNER_TEMP/pgvector" PG_CONFIG="$PG/pg_config"
+          make -C "$RUNNER_TEMP/pgvector" install PG_CONFIG="$PG/pg_config"
+          brew services start postgresql@17
           for i in $(seq 1 30); do "$PG/pg_isready" -h 127.0.0.1 && break; sleep 1; done
           "$PG/psql" -h 127.0.0.1 -d postgres -c "CREATE ROLE naseej LOGIN SUPERUSER PASSWORD 'naseej-dev';"
       - run: make setup
