@@ -1,10 +1,13 @@
-"""Build the reference index (SPEC §7b, docs/contracts.md §2).
+"""Build the reference index (SPEC §7b, docs/contracts.md §2 and §7a).
 
 Writes `data/reference/pset_index.json` and `entities.json` from IfcOpenShell's bundled IFC4X3 templates
-and schema, then cross-checks every property set against the official `annex-a-psd.zip` from
-buildingSMART/Standards-builds and fails on any difference.
+and schema, cross-checks every property set against the official `annex-a-psd.zip` from
+buildingSMART/Standards-builds and fails on any difference. Then it adds what IFC4.x-development and bSDD
+know: longer definitions, the ObjectTyping pairing, UML-only concepts, a change report, checked bSDD URIs,
+and embeddings of every definition. Each of those network steps has a `--skip-…` flag and, when the
+network fails, warns and builds without it.
 
-Run from `ifc-worker/`: `uv run python -m reference.build_index [--skip-crosscheck]`.
+Run from `ifc-worker/`: `uv run python -m reference.build_index [--offline] [--skip-…]`.
 """
 
 from __future__ import annotations
@@ -19,7 +22,7 @@ import subprocess
 import sys
 import urllib.request
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree
@@ -28,15 +31,18 @@ import ifcopenshell
 import ifcopenshell.ifcopenshell_wrapper as wrapper
 import ifcopenshell.util.doc as doc_util
 import ifcopenshell.util.pset as pset_util
-import ifcopenshell.util.type as type_util
+
+from app.reference_files import OFFICIAL_SCHEMA, official_exp_path
+from reference import bsdd, ifc4x_dev
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "data" / "reference"
 CACHE = OUT / "cache"
-SCHEMA = "IFC4X3_ADD2"
+SCHEMA = OFFICIAL_SCHEMA
 ANNEX_PATH = "IFC/RELEASE/IFC4_3/HTML/annex-a-psd.zip"
+EXP_PATH = "IFC/RELEASE/IFC4_3/HTML/IFC4X3_ADD2.exp"
 LEXICAL = "https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/{}.htm"
-BSDD_CLASS = "https://identifier.buildingsmart.org/uri/buildingsmart/ifc/4.3/class/{}"
+UML_NOTE = "ifc4x-development-uml"
 
 PROPERTY_KINDS = {
     "P_SINGLEVALUE": "single",
@@ -121,8 +127,16 @@ def applicability(text: str) -> list[dict[str, str | None]]:
     return items
 
 
-def pset_records() -> list[dict[str, Any]]:
+def pick_definition(ours: str | None, theirs: str | None) -> tuple[str | None, str]:
+    """IFC4.x-development's text when it is longer than IfcOpenShell's (SPEC §7d)."""
+    if theirs and len(theirs) > len(ours or ""):
+        return theirs, "ifc4x-development"
+    return ours, "ifcopenshell"
+
+
+def pset_records(definitions: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """One record per (property set, property), never per property name."""
+    definitions = definitions or {}
     template_file = pset_util.get_template("IFC4X3").templates[0]
     records = []
     for pset in sorted(template_file.by_type("IfcPropertySetTemplate"), key=lambda t: t.Name):
@@ -139,6 +153,7 @@ def pset_records() -> list[dict[str, Any]]:
             unit_kind, si_unit = (
                 unit_of(value_type) if kind in ("single", "bounded", "list") else (None, None)
             )
+            definition, definition_source = pick_definition(prop.Description, definitions.get(prop.Name))
             records.append(
                 {
                     "uri": f"ifc4x3:{pset.Name}.{prop.Name}",
@@ -151,12 +166,52 @@ def pset_records() -> list[dict[str, Any]]:
                     "si_unit": si_unit,
                     "allowed_values": allowed,
                     "applicable": applicable,
-                    "definition": prop.Description,
+                    "definition": definition,
+                    "definition_source": definition_source,
                     "doc_url": LEXICAL.format(prop.Name),
                     "set_doc_url": LEXICAL.format(pset.Name),
                     "bsdd_uri": None,
                 }
             )
+    return records
+
+
+def template_names() -> dict[str, set[str]]:
+    template_file = pset_util.get_template("IFC4X3").templates[0]
+    return {
+        t.Name: {p.Name for p in t.HasPropertyTemplates or ()}
+        for t in template_file.by_type("IfcPropertySetTemplate")
+    }
+
+
+def uml_records(
+    pairs: list[tuple[ifc4x_dev.UmlSet, str]], definitions: dict[str, str]
+) -> list[dict[str, Any]]:
+    """Records for concepts only IFC4.x-development's UML has (SPEC §7b step 4)."""
+    records = []
+    for uml_set, prop in pairs:
+        kind, value_type, allowed = uml_set.props[prop]
+        unit_kind, si_unit = unit_of(value_type) if kind == "single" else (None, None)
+        records.append(
+            {
+                "uri": f"ifc4x3:{uml_set.name}.{prop}",
+                "pset_name": uml_set.name,
+                "prop_name": prop,
+                "set_kind": uml_set.set_kind,
+                "value_type": value_type,
+                "property_kind": kind,
+                "unit_kind": unit_kind,
+                "si_unit": si_unit,
+                "allowed_values": allowed,
+                "applicable": uml_set.applicable,
+                "definition": definitions.get(prop),
+                "definition_source": "ifc4x-development",
+                "doc_url": LEXICAL.format(prop),
+                "set_doc_url": LEXICAL.format(uml_set.name),
+                "bsdd_uri": None,
+                "source_note": UML_NOTE,
+            }
+        )
     return records
 
 
@@ -187,14 +242,14 @@ def _subtypes(declaration: Any) -> list[Any]:
     return found
 
 
-def _paired_type(name: str) -> str | None:
-    candidates = list(type_util.get_applicable_types(name, "IFC4X3") or [])
-    if f"{name}Type" in candidates:
-        return f"{name}Type"
-    return candidates[0] if len(candidates) == 1 else None
+def paired_type(name: str, declared: set[str], typing: dict[str, str] | None) -> tuple[str | None, str]:
+    """The type class of an occurrence class: ObjectTyping.csv when available, else `<Name>Type`."""
+    if typing is not None and name in typing:
+        return typing[name], "object_typing_csv"
+    return (f"{name}Type" if f"{name}Type" in declared else None), "naming_rule"
 
 
-def entity_record(declaration: Any, type_class: str | None) -> dict[str, Any]:
+def entity_record(declaration: Any, type_class: str | None, type_class_source: str) -> dict[str, Any]:
     name = declaration.name()
     supertypes = []
     parent = declaration.supertype()
@@ -228,21 +283,40 @@ def entity_record(declaration: Any, type_class: str | None) -> dict[str, Any]:
         "abstract": declaration.is_abstract(),
         "supertypes": supertypes,
         "type_class": type_class,
+        "type_class_source": type_class_source,
         "predefined_types": predefined,
         "attributes": attributes,
         "definition": documentation.get("description"),
         "doc_url": LEXICAL.format(name),
-        "bsdd_uri": BSDD_CLASS.format(name),
+        "bsdd_uri": None,
     }
 
 
-def entity_records() -> list[dict[str, Any]]:
+def entity_records(typing: dict[str, str] | None = None) -> list[dict[str, Any]]:
     schema = wrapper.schema_by_name(SCHEMA)
     elements = _subtypes(schema.declaration_by_name("IfcElement"))
     types = _subtypes(schema.declaration_by_name("IfcElementType"))
-    records = [entity_record(d, _paired_type(d.name())) for d in elements]
-    records += [entity_record(d, None) for d in types]
+    declared = {d.name() for d in elements + types}
+    records = [entity_record(d, *paired_type(d.name(), declared, typing)) for d in elements]
+    records += [entity_record(d, None, "naming_rule") for d in types]
     return sorted(records, key=lambda r: r["name"])
+
+
+def apply_bsdd(
+    records: list[dict[str, Any]],
+    entities: list[dict[str, Any]],
+    classes: dict[str, str],
+    props: dict[str, str],
+) -> tuple[int, int]:
+    """Set `bsdd_uri` where bSDD knows the concept; return (confirmed, rejected) distinct names."""
+    for record in records:
+        record["bsdd_uri"] = props.get(record["prop_name"])
+    for entity in entities:
+        entity["bsdd_uri"] = classes.get(entity["name"])
+    prop_names = {r["prop_name"] for r in records}
+    class_names = {e["name"] for e in entities}
+    confirmed = len(prop_names & props.keys()) + len(class_names & classes.keys())
+    return confirmed, len(prop_names) + len(class_names) - confirmed
 
 
 # Cross-check ----------------------------------------------------------------------------------------
@@ -403,20 +477,146 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def warn(step: str, error: BaseException, flag: str) -> None:
+    print(
+        f"[reference] WARNING: {step} failed: {str(error).strip()[:300]}\n"
+        f"[reference] building without it; pass {flag} to skip this step on purpose",
+        file=sys.stderr,
+    )
+
+
+def read_version() -> dict[str, str]:
+    path = OUT / "REFERENCE_VERSION"
+    if not path.exists():
+        return {}
+    pairs = (line.partition("=") for line in path.read_text(encoding="utf-8").splitlines())
+    return {key: value for key, _, value in pairs if value}
+
+
+def fetch_exp(source: Source) -> str:
+    commit = resolve_commit(source)
+    url = f"https://raw.githubusercontent.com/{source.owner_repo}/{commit}/{EXP_PATH}"
+    with urllib.request.urlopen(url, timeout=120) as response:
+        data = response.read()
+    if not re.match(rb"\s*SCHEMA\s+IFC4X3_ADD2\s*;", data):
+        raise RuntimeError(f"{EXP_PATH} at {commit} does not start with SCHEMA IFC4X3_ADD2")
+    target = official_exp_path()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    return commit
+
+
+@dataclass
+class Development:
+    """What IFC4.x-development adds to the index; empty when the step is skipped or fails."""
+
+    commit: str | None = None
+    definitions: dict[str, str] = field(default_factory=dict)
+    typing: dict[str, str] | None = None
+    uml: list[tuple[ifc4x_dev.UmlSet, str]] = field(default_factory=list)
+    changes: dict[str, Any] | None = None
+
+
+def read_development(pinned: str | None) -> Development:
+    checkout = ifc4x_dev.fetch(
+        CACHE / "IFC4.x-development",
+        os.environ.get("IFC4X_DEV_REPO_URL", ifc4x_dev.REPO_URL),
+        pinned,
+        os.environ.get("IFC4X_DEV_LATEST_REF", "HEAD"),
+    )
+    typing_csv = checkout.path / ifc4x_dev.OBJECT_TYPING
+    development = Development(
+        commit=checkout.pinned,
+        definitions=ifc4x_dev.definitions(checkout.path),
+        typing=ifc4x_dev.object_typing(typing_csv.read_text(encoding="utf-8"))
+        if typing_csv.exists()
+        else None,
+        uml=ifc4x_dev.uml_only(ifc4x_dev.read_uml(checkout.path), template_names()),
+    )
+    try:
+        development.changes = ifc4x_dev.changes(checkout)
+    except Exception as error:  # noqa: BLE001 - a failed change report must not lose the definitions
+        warn("the IFC4.x-development change report", error, "--skip-ifc4x-dev")
+    return development
+
+
+def embedding_texts(records: list[dict[str, Any]], entities: list[dict[str, Any]]) -> dict[str, str]:
+    """Concept URI -> the text to embed, for every concept with a definition."""
+    texts = {
+        r["uri"]: f"{r['prop_name']} ({r['pset_name']}): {r['definition']}"
+        for r in records
+        if r["definition"]
+    }
+    texts |= {e["uri"]: f"{e['name']}: {e['definition']}" for e in entities if e["definition"]}
+    return texts
+
+
+def write_embeddings(texts: dict[str, str]) -> int:
+    from app.embed import DIM, MODEL, embed_texts
+
+    unique = sorted(set(texts.values()))
+    vectors = dict(zip(unique, embed_texts(unique, batch_size=128), strict=True))
+    payload = {"model": MODEL, "dim": DIM, "vectors": {uri: vectors[text] for uri, text in texts.items()}}
+    (OUT / "embeddings.json").write_text(json.dumps(payload, separators=(",", ":")) + "\n", encoding="utf-8")
+    return len(texts)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
-        "--skip-crosscheck", action="store_true", help="build without the network cross-check"
+        "--skip-crosscheck", action="store_true", help="build without the annex-a-psd cross-check"
+    )
+    parser.add_argument("--skip-exp", action="store_true", help="do not download IFC4X3_ADD2.exp")
+    parser.add_argument("--skip-ifc4x-dev", action="store_true", help="do not read IFC4.x-development")
+    parser.add_argument("--skip-bsdd", action="store_true", help="leave every bsdd_uri null")
+    parser.add_argument("--skip-embeddings", action="store_true", help="do not write embeddings.json")
+    parser.add_argument("--offline", action="store_true", help="all of the --skip flags above")
+    parser.add_argument(
+        "--update-ifc4x", action="store_true", help="pin IFC4.x-development to its latest commit"
     )
     args = parser.parse_args(argv)
+    if args.offline:
+        for flag in ("skip_crosscheck", "skip_exp", "skip_ifc4x_dev", "skip_bsdd", "skip_embeddings"):
+            setattr(args, flag, True)
     source = Source(
         os.environ.get("REFERENCE_REPO_URL", "https://github.com/buildingSMART/Standards-builds.git"),
         os.environ.get("REFERENCE_REPO_REF", "main"),
     )
     commit = "skipped" if args.skip_crosscheck else crosscheck(source)
+    if not args.skip_exp:
+        try:
+            print(f"[reference] {official_exp_path().name} from Standards-builds at {fetch_exp(source)}")
+        except Exception as error:  # noqa: BLE001 - every network failure degrades the same way
+            warn(f"downloading {EXP_PATH}", error, "--skip-exp")
 
-    records = pset_records()
-    entities = entity_records()
+    version = read_version()
+    pinned = version.get("ifc4x_development_commit", "")
+    pinned = None if args.update_ifc4x or not re.fullmatch(r"[0-9a-f]{40}", pinned) else pinned
+    development = Development()
+    if not args.skip_ifc4x_dev:
+        try:
+            development = read_development(pinned)
+        except Exception as error:  # noqa: BLE001 - every network failure degrades the same way
+            warn("reading IFC4.x-development", error, "--skip-ifc4x-dev")
+
+    records = pset_records(development.definitions) + uml_records(development.uml, development.definitions)
+    entities = entity_records(development.typing)
+    from_dev = sum(1 for r in records if r["definition_source"] == "ifc4x-development")
+    print(
+        f"[reference] IFC4.x-development {development.commit or 'not read'}: {from_dev} definitions, "
+        f"{len(development.uml)} UML-only concepts, type pairing from "
+        f"{'ObjectTyping.csv' if development.typing is not None else 'the naming rule'}"
+    )
+
+    if not args.skip_bsdd:
+        try:
+            classes = bsdd.dictionary_codes("Classes", CACHE)
+            props = bsdd.dictionary_codes("Properties", CACHE)
+            confirmed, rejected = apply_bsdd(records, entities, classes, props)
+            print(f"[reference] bSDD IFC 4.3: {confirmed} names confirmed, {rejected} not in the dictionary")
+        except Exception as error:  # noqa: BLE001 - every network failure degrades the same way
+            warn("checking concepts against bSDD", error, "--skip-bsdd")
+
     generated_at = (
         datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     )
@@ -431,8 +631,29 @@ def main(argv: list[str] | None = None) -> None:
         },
     )
     write_json(OUT / "entities.json", {"schema": SCHEMA, "entities": entities})
+    changes_path = OUT / "changes.json"
+    if development.changes is not None:
+        write_json(changes_path, development.changes)
+        found = development.changes
+        print(
+            f"[reference] changes {found['pinned'][:10]}..{found['latest'][:10]}: {found['commits']} commits, "
+            f"{len(found['added'])} added, {len(found['removed'])} removed, {len(found['changed'])} changed"
+        )
+    else:
+        changes_path.unlink(missing_ok=True)
+
+    embeddings_path = OUT / "embeddings.json"
+    embeddings_path.unlink(missing_ok=True)
+    if not args.skip_embeddings:
+        try:
+            print(f"[reference] embedded {write_embeddings(embedding_texts(records, entities))} definitions")
+        except Exception as error:  # noqa: BLE001 - a missing model degrades like a network failure
+            warn("embedding definitions", error, "--skip-embeddings")
+
+    dev_commit = development.commit or version.get("ifc4x_development_commit", "skipped")
     (OUT / "REFERENCE_VERSION").write_text(
         f"ifcopenshell={ifcopenshell.version}\nschema={SCHEMA}\nstandards_builds_commit={commit}\n"
+        f"ifc4x_development_commit={dev_commit}\n"
         f"record_count={len(records)}\nentity_count={len(entities)}\n",
         encoding="utf-8",
     )

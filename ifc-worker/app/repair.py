@@ -10,6 +10,7 @@ import ifcopenshell
 import ifcopenshell.api.attribute
 import ifcopenshell.api.pset
 import ifcopenshell.api.root
+import ifcopenshell.api.type
 import ifcopenshell.ifcopenshell_wrapper as wrapper
 import ifcopenshell.util.element as element_util
 import ifcopenshell.util.pset as pset_util
@@ -173,6 +174,8 @@ class Repair:
         self.skipped: list[dict[str, Any]] = []
         self.rules_by_element: dict[str, list[str]] = {}
         self.properties_written = 0
+        self.types_split = 0
+        self.pending_classes: dict[str, ClassTarget] = {}
         self.writers: dict[str, Callable[[ifcopenshell.entity_instance, Operation, Any, Any], dict]] = {
             "property": self.write_property_target,
             "attribute": self.write_attribute_target,
@@ -272,15 +275,63 @@ class Repair:
         }
 
     def write_class_target(self, element, operation, target: ClassTarget, _value) -> dict:
-        current = (element.is_a(), predefined_type(element, element_util.get_type(element)))
-        if current != (target.ifc_class, target.predefined_type):
-            ifcopenshell.api.root.reassign_class(
-                self.model,
-                product=element,
-                ifc_class=target.ifc_class,
-                predefined_type=target.predefined_type,
+        """Record the new class; `reclassify_pending` applies all of them per element after the classify pass."""
+        if operation.outcome != "classify":
+            raise CastError("class: a class target needs outcome classify")
+        schema = ifcopenshell.schema_by_name(self.model.schema)
+        try:
+            declaration = schema.declaration_by_name(target.ifc_class)
+        except RuntimeError:
+            raise CastError(f"class: {target.ifc_class} is not in {self.model.schema}") from None
+        if not declaration._is("IfcElement") or declaration.is_abstract():
+            raise CastError(
+                f"class: {target.ifc_class} is not a concrete element class in {self.model.schema}"
             )
+        self.pending_classes.setdefault(operation.global_id, target)
         return {"kind": "class", "ifc_class": target.ifc_class, "predefined_type": target.predefined_type}
+
+    def reclassify_pending(self) -> None:
+        by_target: dict[tuple[str, str | None], list[str]] = {}
+        for global_id, target in self.pending_classes.items():
+            by_target.setdefault((target.ifc_class, target.predefined_type), []).append(global_id)
+        for (ifc_class, predefined), global_ids in by_target.items():
+            self.reclassify(global_ids, ifc_class, predefined)
+        self.pending_classes.clear()
+
+    def reclassify(self, global_ids: list[str], ifc_class: str, predefined: str | None) -> None:
+        """Reclassify exactly these elements.
+
+        `reassign_class` on an occurrence also converts its type and every other occurrence of that type, so
+        elements that share a type with elements that stay first move to a copy of the type.
+        """
+        groups: dict[tuple[str, int | str], list[str]] = {}
+        for global_id in global_ids:
+            element = self.model.by_guid(global_id)
+            if _class_of(element) == (ifc_class, predefined):
+                continue
+            element_type = element_util.get_type(element)
+            key = ("type", element_type.id()) if element_type is not None else ("element", global_id)
+            groups.setdefault(key, []).append(global_id)
+        for members in groups.values():
+            elements = [self.model.by_guid(g) for g in members]
+            element_type = element_util.get_type(elements[0])
+            if element_type is not None and any(
+                o.GlobalId not in members for o in element_util.get_types(element_type)
+            ):
+                copy = ifcopenshell.api.root.copy_class(self.model, product=element_type)
+                ifcopenshell.api.type.assign_type(
+                    self.model, related_objects=elements, relating_type=copy, should_map_representations=False
+                )
+                self.types_split += 1
+            ifcopenshell.api.root.reassign_class(
+                self.model, product=elements[0], ifc_class=ifc_class, predefined_type=predefined
+            )
+            for global_id in members[1:]:
+                element = self.model.by_guid(global_id)
+                if _class_of(element) != (ifc_class, predefined):
+                    ifcopenshell.api.root.reassign_class(
+                        self.model, product=element, ifc_class=ifc_class, predefined_type=predefined
+                    )
 
     def write_audit(self, repaired_at: str) -> None:
         for global_id, rule_ids in self.rules_by_element.items():
@@ -292,11 +343,12 @@ class Repair:
             write_property(self.model, element, AUDIT_PSET, "RepairedAt", repaired_at, "IfcLabel")
 
 
+def _class_of(element: ifcopenshell.entity_instance) -> tuple[str, str | None]:
+    return element.is_a(), predefined_type(element, element_util.get_type(element))
+
+
 def _classes(model: ifcopenshell.file) -> dict[str, tuple[str, str | None]]:
-    return {
-        e.GlobalId: (e.is_a(), predefined_type(e, element_util.get_type(e)))
-        for e in model.by_type("IfcElement")
-    }
+    return {e.GlobalId: _class_of(e) for e in model.by_type("IfcElement")}
 
 
 def repair_file(in_path: str, out_path: str, plan_data: dict[str, Any]) -> dict[str, Any]:
@@ -304,7 +356,10 @@ def repair_file(in_path: str, out_path: str, plan_data: dict[str, Any]) -> dict[
     model = open_ifc(in_path)
     before = _classes(model)
     repair = Repair(model, plan.programme_code)
-    for operation in sorted(plan.operations, key=lambda op: op.outcome != "classify"):
+    for operation in (op for op in plan.operations if op.outcome == "classify"):
+        repair.apply(operation)
+    repair.reclassify_pending()
+    for operation in (op for op in plan.operations if op.outcome != "classify"):
         repair.apply(operation)
     repair.write_audit(datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat())
     model.write(out_path)
@@ -316,5 +371,6 @@ def repair_file(in_path: str, out_path: str, plan_data: dict[str, Any]) -> dict[
             "elements_changed": len(repair.rules_by_element),
             "properties_written": repair.properties_written,
             "elements_reclassified": sum(1 for gid, cls in after.items() if before.get(gid, cls) != cls),
+            "types_split": repair.types_split,
         },
     }

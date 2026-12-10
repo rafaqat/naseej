@@ -5,9 +5,11 @@ observations, not accuracy.
 
 | file | tool | schema | elements | proxies | doors | HVAC | undefined predefined | custom sets | custom properties | top custom sets |
 |---|---|---|---|---|---|---|---|---|---|---|
-| TestModel_IFC4Add2.ifc | Autodesk Revit 2019 (ENU) | IFC4 | 31 | 0 | 2 | 0 | 9 | 26 | 187 | Other, Constraints, Dimensions, Phasing |
+| TestModel_IFC4Add2.ifc | Autodesk Revit 2019 (ENU) | IFC4 | 31 | 0 | 2 | 0 | 9 | 25 | 184 | Other, Constraints, Dimensions, Phasing |
 | BuildingBIMModel.ifc | Autodesk Revit 2024 (ENU) | IFC4 | 5765 | 115 | 100 | 41 | 340 | 0 | 0 |  |
 | Allplan 2017 Test Bauteil-Oberflächen.ifc | Allplan | IFC2X3 | 63 | 4 | 5 | 0 | 0 | 6 | 84 | Allplan Attributes, WallQuantities, OpeningQuantities, SpaceQuantities |
 | Infra-Rail.ifc | IFC manager for sketchup | IFC2X3 | 77 | 73 | 0 | 0 | 0 | 0 | 0 |  |
 | Infra-Rail.ifc | IFC manager for sketchup | IFC4X3_ADD2 | 75 | 1 | 0 | 0 | 1 | 0 | 0 |  |
 | 394--slab--wrong-subtractions--augmented.ifc | Not Defined | IFC2X3 | 65 | 0 | 0 | 0 | 0 | 7 | 48 | ePset_ModelInfo, Tekla Common, Tekla Quantity, xxxxx_Felles |
+| AC20-FZK-Haus.ifc | ARCHICAD-64 | IFC4 | 102 | 0 | 5 | 0 | 93 | 20 | 1302 | AC_Pset_Name, ArchiCADProperties, ArchiCADQuantities, AC_Pset_IFC_Fenster_-_zwei_Panele_-_Vertikal |
+| AC20-Institute-Var-2.ifc | ARCHICAD-64 | IFC4 | 988 | 0 | 77 | 0 | 697 | 24 | 925 | AC_Pset_Name, ArchiCADProperties, ArchiCADQuantities, AC_Pset_IFC_Fenster_-_ein_Panel |

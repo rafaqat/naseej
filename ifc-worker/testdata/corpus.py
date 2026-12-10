@@ -81,6 +81,16 @@ def summary_markdown(rows: list[dict[str, Any]], failures: list[dict[str, str]])
     return "\n".join(lines)
 
 
+def manual_files(folder: Path) -> list[Path]:
+    """IFC files fetched by hand into data/corpus/manual/ (SPEC §10a), in a stable order."""
+    if not folder.is_dir():
+        return []
+    return sorted(
+        (p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() == ".ifc"),
+        key=lambda p: p.as_posix(),
+    )
+
+
 def main() -> int:
     manifest = yaml.safe_load((CORPUS / "corpus.yml").read_text(encoding="utf-8"))
     rows: list[dict[str, Any]] = []
@@ -98,6 +108,15 @@ def main() -> int:
             row = {"file": path.name, "error": f"{error.code}: {error.message}"}
         rows.append({"id": entry["id"], "role": entry["role"], **row})
         print(f"[corpus] profiled {entry['id']}: {row.get('element_count', row.get('error'))}")
+
+    for path in manual_files(CORPUS / "manual"):
+        entry_id = f"manual/{path.relative_to(CORPUS / 'manual').as_posix()}"
+        try:
+            row = run_isolated(profile_file, str(path))
+        except WorkerError as error:
+            row = {"file": path.name, "error": f"{error.code}: {error.message}"}
+        rows.append({"id": entry_id, "role": "manual", **row})
+        print(f"[corpus] profiled {entry_id}: {row.get('element_count', row.get('error'))}")
 
     with (CORPUS / "profile.jsonl").open("w", encoding="utf-8") as out:
         for row in rows:

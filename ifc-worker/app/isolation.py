@@ -11,9 +11,10 @@ from app.errors import WorkerError
 
 _METHOD = "forkserver" if "forkserver" in multiprocessing.get_all_start_methods() else "spawn"
 _CONTEXT = multiprocessing.get_context(_METHOD)
+_SPAWN = multiprocessing.get_context("spawn")
 if _METHOD == "forkserver":
     _CONTEXT.set_forkserver_preload(
-        ["ifcopenshell", "app.ifc_read", "app.repair", "app.validate", "testdata.score"]
+        ["ifcopenshell", "app.ifc_read", "app.repair", "app.validate", "app.ids_tools", "testdata.score"]
     )
 
 
@@ -34,9 +35,18 @@ def _child(conn: Any, fn: Callable[..., Any], args: tuple[Any, ...]) -> None:
 
 def run_isolated(fn: Callable[..., Any], *args: Any) -> Any:
     """Call `fn(*args)` in a fresh child process and return its result, or raise `WorkerError`."""
+    return _run(_CONTEXT, fn, args)
+
+
+def run_spawned(fn: Callable[..., Any], *args: Any) -> Any:
+    """`run_isolated` in a new interpreter: ONNX Runtime crashes in a child forked on macOS."""
+    return _run(_SPAWN, fn, args)
+
+
+def _run(context: Any, fn: Callable[..., Any], args: tuple[Any, ...]) -> Any:
     limit = timeout_s()
-    receiver, sender = _CONTEXT.Pipe(duplex=False)
-    process = _CONTEXT.Process(target=_child, args=(sender, fn, args), daemon=True)
+    receiver, sender = context.Pipe(duplex=False)
+    process = context.Process(target=_child, args=(sender, fn, args), daemon=True)
     process.start()
     sender.close()
     try:

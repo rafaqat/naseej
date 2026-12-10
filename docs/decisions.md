@@ -46,7 +46,7 @@ The Vite scaffold installed TypeScript 7.0, which has no JavaScript API. typescr
 
 That Open's viewer draws a lime-green logo by default; `world.renderer.showLogo = false` removes it (SPEC §11 allows no green). Tailwind's default colour palette is cleared, so only ink, red and greys exist and a green utility class produces no CSS.
 
-## 2026-12-10: Classify reclassifies the whole type
+## 2026-12-10: Classify reclassifies the whole type (superseded below by "Per-element classify")
 
 `ifcopenshell.api.root.reassign_class` on one occurrence also reclassifies its type object and every other occurrence of that type. A `classify` rule therefore acts per type, not per element. The demo keeps AC units and planters on separate types, so the `match` guard still separates them. A real file that puts AC units and planters under one proxy type would reclassify both; fixing that needs a split of the type first, which is out of MVP scope.
 
@@ -93,3 +93,18 @@ Supersedes "No embeddings in the MVP". The worker embeds text locally with faste
 ## 2026-12-10: Windows CI is still red (open)
 
 On `windows-latest`, setup, `bundle install`, `npm ci`, `uv sync` and the pgvector `nmake` build all succeed, and `psql` can create the role. Then `bin/rails db:prepare` fails with "server closed the connection unexpectedly", and the failure diagnostics show the `postgresql-x64-17` service as **Stopped**: the server process exits when Rails connects. Disabling GSSAPI and SSL negotiation did not help. The next things to try: read the current server log (the step printed only the image's November log), start Postgres with `pg_ctl` instead of the service, or skip the pgvector build to see whether the new `vector.dll` is what makes the server exit. macOS (native Postgres) and Linux (Docker) are green, so the code itself runs on both.
+
+## 2026-12-10: Per-element classify
+
+Supersedes "Classify reclassifies the whole type". When the elements to reclassify share a type with elements that stay, the worker copies the type, moves the matched elements to the copy, and reclassifies only the copy and its elements (`stats.types_split`). The copy shares the original's representation maps. A class target that does not exist in the file's schema (for example `IfcUnitaryEquipment` in IFC2X3) is skipped and reported, not a 500.
+
+## 2026-12-10: Batch 2 worker choices
+
+- IFC4.x-development is compared against its default branch `ifc4.3-main` (override with `IFC4X_DEV_LATEST_REF`). Its `master` branch is an old layout with no `.uml` files or ObjectTyping.csv. The first build pins the latest commit, so the change report starts empty; `--update-ifc4x` moves the pin.
+- IfcOpenShell 0.9 opens only `IFC4X3_ADD2`. A file labelled with an older 4.3 identifier (`IFC4X3_RC4`, `IFC4X3`, `IFC4X3_ADD1`) is read through a relabelled temporary copy, with a warning; `schema_check.file_schema` keeps the file's own label.
+- `/ids/build` also rejects a predefined type the entity lacks, an attribute the entity lacks, and a value type that does not match the template. Any `CPset_*` set is accepted unchecked, because programme extensions live there.
+- Uploaded and drafted IDS XML goes through `defusedxml` (no DTD, entities or external references) before ifctester reads it; such a file returns 422 `UNSAFE_XML`. The reference builder parses only pinned buildingSMART files and keeps the standard parsers.
+- `/embed` runs in a freshly spawned interpreter, because ONNX Runtime crashed (exit -11) in a forked child on macOS.
+- Embedding text is `"<Prop> (<Pset>): <definition>"` for properties and `"<Entity>: <definition>"` for entities. 4,287 concepts have vectors.
+- bSDD: 2,592 names confirmed and 220 not found; only confirmed names get a `bsdd_uri`.
+- The profiler counts `BaseQuantities` as standard, and `make corpus` also profiles every `.ifc` under `data/corpus/manual/`.

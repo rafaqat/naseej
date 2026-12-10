@@ -37,7 +37,14 @@ def test_parse_returns_header_and_ac_proxies_with_the_family_on_the_type(client,
         "application": "Revit",
         "authoring_tool": "Autodesk Revit 2025 (ENU)",
         "file_name": "contractor_a.ifc",
+        "schema_check": body["header"]["schema_check"],
     }
+    check = body["header"]["schema_check"]
+    assert (check["file_schema"], check["official_identifier"], check["supported"]) == (
+        "IFC4X3_ADD2",
+        "IFC4X3_ADD2",
+        True,
+    )
     assert body["stats"]["element_count"] == 22
     assert body["stats"]["proxy_count"] == 6
 

@@ -19,9 +19,11 @@ from pydantic import BaseModel, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData, UploadFile
 
+from app.embed import MAX_CHARS, MAX_TEXTS, embed_response
 from app.errors import WorkerError
+from app.ids_tools import IdsDraft, build_ids, check_ids
 from app.ifc_read import parse_file
-from app.isolation import run_isolated
+from app.isolation import run_isolated, run_spawned
 from app.repair import Plan, repair_file
 from app.transforms import InvalidTransform, UnknownTransform, compile_chain, preview_items
 from app.validate import validate_file
@@ -151,13 +153,45 @@ async def repair(request: Request, _: Authorised) -> dict[str, Any]:
         return {"file_b64": base64.b64encode(out_path.read_bytes()).decode("ascii"), **result}
 
 
+def form_flag(form: FormData, name: str) -> bool:
+    raw = form.get(name)
+    if raw is None:
+        return False
+    if isinstance(raw, str) and raw.strip().lower() in ("true", "false"):
+        return raw.strip().lower() == "true"
+    raise WorkerError(422, "INVALID_REQUEST", f"field '{name}' must be true or false")
+
+
 @app.post("/validate")
 async def validate(request: Request, _: Authorised) -> dict[str, Any]:
     form = await read_form(request)
+    bcf = form_flag(form, "bcf")
     with tempfile.TemporaryDirectory() as folder:
         ifc_path, _name = save_part(form, "file", Path(folder), ".ifc")
         ids_path, _name = save_part(form, "ids", Path(folder), ".ids")
-        return await run_in_threadpool(run_isolated, validate_file, str(ifc_path), str(ids_path))
+        return await run_in_threadpool(run_isolated, validate_file, str(ifc_path), str(ids_path), bcf)
+
+
+@app.post("/ids/check")
+async def ids_check(request: Request, _: Authorised) -> dict[str, Any]:
+    form = await read_form(request)
+    with tempfile.TemporaryDirectory() as folder:
+        ids_path, _name = save_part(form, "ids", Path(folder), ".ids")
+        return await run_in_threadpool(run_isolated, check_ids, str(ids_path))
+
+
+@app.post("/ids/build")
+async def ids_build(draft: IdsDraft, _: Authorised) -> dict[str, Any]:
+    return await run_in_threadpool(run_isolated, build_ids, draft.model_dump())
+
+
+class EmbedRequest(BaseModel):
+    texts: list[Annotated[str, Field(max_length=MAX_CHARS)]] = Field(max_length=MAX_TEXTS)
+
+
+@app.post("/embed")
+async def embed(body: EmbedRequest, _: Authorised) -> dict[str, Any]:
+    return await run_in_threadpool(run_spawned, embed_response, body.texts)
 
 
 @app.post("/score")

@@ -1,5 +1,6 @@
 ifcopenshell=0.9.0.post1
 schema=IFC4X3_ADD2
 standards_builds_commit=afb4ed40e086a702f907ac03b96d9f0c8f9d548c
+ifc4x_development_commit=ee64e68d8429cfe24473ba8bbb213ea5a3ee1a23
 record_count=3988
 entity_count=299

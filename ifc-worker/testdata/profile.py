@@ -23,7 +23,8 @@ TOP = 10
 
 
 def is_standard(set_name: str) -> bool:
-    return set_name.startswith(("Pset_", "Qto_"))
+    # BaseQuantities is the quantity set name buildingSMART's implementer agreements give exporters.
+    return set_name.startswith(("Pset_", "Qto_")) or set_name == "BaseQuantities"
 
 
 def _set_props(definition: ifcopenshell.entity_instance) -> list[str]:

@@ -18,6 +18,7 @@ class Profile:
     seed: int
     layout: Layout
     counts: Counts
+    proxy_classes: tuple[str, ...] = ()
 
 
 PROFILES = (
@@ -36,6 +37,18 @@ PROFILES = (
 )
 
 
+# Test-only profiles: `make demo-data` does not write them.
+TEST_PROFILES = (
+    Profile(
+        "reclassified_proxies",
+        303,
+        Layout("Proxy Export Test", "Block P", 12.0, 8.0),
+        Counts(walls=6, doors=2, slabs=2, ac_units=1, planters=1),
+        proxy_classes=("IfcWall", "IfcSlab"),
+    ),
+)
+
+
 def write_profile(profile: Profile, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     clean_name = f"{profile.name}.clean.ifc"
@@ -43,7 +56,7 @@ def write_profile(profile: Profile, out_dir: Path) -> dict:
     model = build_clean(profile.layout, profile.counts, profile.seed, clean_name)
     model.write(str(out_dir / clean_name))
     model.header.file_name.name = damaged_name
-    answer_key = damage_model(model, profile.seed, profile.name, clean_name)
+    answer_key = damage_model(model, profile.seed, profile.name, clean_name, profile.proxy_classes)
     model.write(str(out_dir / damaged_name))
     key_path = out_dir / f"{profile.name}.answer_key.json"
     key_path.write_text(json.dumps(answer_key, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

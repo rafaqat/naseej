@@ -3,15 +3,19 @@
 from __future__ import annotations
 
 import re
+import shutil
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import ifcopenshell
+import ifcopenshell.ifcopenshell_wrapper as wrapper
 import ifcopenshell.util.element as element_util
 import ifcopenshell.util.unit as unit_util
 
 from app.errors import WorkerError
+from app.reference_files import official_exp_path
 
 SUPPORTED_SCHEMAS = ("IFC2X3", "IFC4", "IFC4X3")
 _SCHEMA_LINE = re.compile(rb"FILE_SCHEMA\s*\(\s*\(\s*'([^']+)'", re.IGNORECASE)
@@ -40,8 +44,8 @@ def schema_family(identifier: str) -> str | None:
     return None
 
 
-def open_ifc(path: str | Path) -> ifcopenshell.file:
-    """Open an IFC file, or raise `WorkerError` 422 with a reason a person can act on."""
+def read_schema_identifier(path: str | Path) -> str:
+    """The `FILE_SCHEMA` of an IFC file, or `WorkerError` 422 when the file is not a supported IFC."""
     with open(path, "rb") as handle:
         head = handle.read(65536)
     if not head.lstrip().startswith(b"ISO-10303-21"):
@@ -56,10 +60,66 @@ def open_ifc(path: str | Path) -> ifcopenshell.file:
             "UNSUPPORTED_SCHEMA",
             f"schema {identifier} is not supported; use {', '.join(SUPPORTED_SCHEMAS)}",
         )
+    return identifier
+
+
+# schema family -> the identifier IfcOpenShell reads it as
+BUILTIN_SCHEMAS = {schema_family(n): n for n in wrapper.schema_names() if schema_family(n)}
+
+
+def _read_as(path: Path, identifier: str) -> ifcopenshell.file:
+    """Open a 4.3 file with an identifier IfcOpenShell does not know, by relabelling a copy of it."""
+    target = BUILTIN_SCHEMAS[schema_family(identifier)]
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "relabelled.ifc"
+        with open(path, "rb") as source, open(copy, "wb") as out:
+            head = source.read(65536)
+            out.write(_SCHEMA_LINE.sub(f"FILE_SCHEMA(('{target}'".encode(), head, count=1))
+            shutil.copyfileobj(source, out)
+        return ifcopenshell.open(str(copy))
+
+
+def open_ifc(path: str | Path) -> ifcopenshell.file:
+    """Open an IFC file, or raise `WorkerError` 422 with a reason a person can act on."""
+    identifier = read_schema_identifier(path)
     try:
+        if identifier.upper() not in wrapper.schema_names() and schema_family(identifier) == "IFC4X3":
+            return _read_as(Path(path), identifier)
         return ifcopenshell.open(str(path))
     except Exception as error:  # noqa: BLE001 - IfcOpenShell raises several unrelated types for bad files
         raise WorkerError(422, "INVALID_IFC", f"IfcOpenShell cannot read the file: {error}") from None
+
+
+def official_identifier(family: str) -> tuple[str, str | None]:
+    """The release identifier for a schema family, and a warning when it is not from the release file."""
+    if family != "IFC4X3":
+        return BUILTIN_SCHEMAS[family], None
+    exp = official_exp_path()
+    try:
+        with open(exp, encoding="utf-8") as handle:
+            found = re.search(r"^\s*SCHEMA\s+(\w+)\s*;", handle.read(4096), re.MULTILINE)
+    except OSError:
+        found = None
+    if found:
+        return found.group(1), None
+    fallback = BUILTIN_SCHEMAS[family]
+    return fallback, f"{exp.name} is not downloaded (run make reference); {fallback} is IfcOpenShell's name"
+
+
+def schema_check(file_schema: str) -> dict[str, Any]:
+    family = schema_family(file_schema)
+    official, note = official_identifier(family)
+    warnings = [note] if note else []
+    if file_schema.upper() != official.upper():
+        warnings.append(
+            f"FILE_SCHEMA {file_schema} is not the release identifier {official}; the file is read as {official}"
+        )
+    return {
+        "file_schema": file_schema,
+        "official_identifier": official,
+        "supported": True,
+        "warnings": warnings,
+    }
 
 
 def header_info(model: ifcopenshell.file, file_name: str | None) -> dict[str, Any]:
@@ -229,8 +289,10 @@ def element_record(element: ifcopenshell.entity_instance, model: ifcopenshell.fi
 def parse_file(path: str, file_name: str | None) -> dict[str, Any]:
     model = open_ifc(path)
     elements = [element_record(element, model) for element in model.by_type("IfcElement")]
+    header = header_info(model, file_name)
+    header["schema_check"] = schema_check(read_schema_identifier(path))
     return {
-        "header": header_info(model, file_name),
+        "header": header,
         "elements": elements,
         "stats": {
             "element_count": len(elements),

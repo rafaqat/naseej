@@ -16,6 +16,7 @@ import ifcopenshell
 import ifcopenshell.api.attribute
 import ifcopenshell.api.pset
 import ifcopenshell.api.root
+import ifcopenshell.api.type
 import ifcopenshell.util.element as element_util
 
 from app.ifc_read import predefined_type
@@ -90,6 +91,9 @@ MOVES = (
         lambda b: "Y" if b else "N",
     ),
 )
+
+# The Revit category an exporter keeps on an element it wrote as a proxy.
+CATEGORIES = {"IfcWall": "Walls", "IfcSlab": "Floors", "IfcDoor": "Doors"}
 
 HOUSEKEEPING = (("Other", "Workset", "Workset1"), ("Phasing", "Phase Created", "New Construction"))
 
@@ -223,6 +227,29 @@ class Damager:
             }
             self.record("class_in_name_only", global_id, truth, damaged)
 
+    def reclassify_to_proxy(self, element: ifcopenshell.entity_instance) -> None:
+        """The exporter wrote this one element as an untyped proxy; only its category still names the class."""
+        truth = {
+            "kind": "class",
+            "ifc_class": element.is_a(),
+            "predefined_type": effective_predefined(element),
+        }
+        category = CATEGORIES[element.is_a()]
+        ifcopenshell.api.type.unassign_type(self.model, related_objects=[element])
+        proxy = ifcopenshell.api.root.reassign_class(
+            self.model, product=element, ifc_class="IfcBuildingElementProxy"
+        )
+        proxy.PredefinedType = None
+        self.add_custom(proxy, "Identity Data", "Category", category, "IfcLabel")
+        damaged = {
+            "ifc_class": "IfcBuildingElementProxy",
+            "pset_name": "Identity Data",
+            "prop_name": "Category",
+            "value": category,
+            "source": "instance",
+        }
+        self.record("reclassified_to_proxy", proxy.GlobalId, truth, damaged)
+
     def tag_real_proxy(self, proxy: ifcopenshell.entity_instance) -> None:
         proxy_type = element_util.get_type(proxy)
         self.add_custom(proxy_type, "Identity Data", "Family", proxy_type.Name, "IfcLabel")
@@ -248,8 +275,17 @@ class Damager:
             ifcopenshell.api.pset.edit_pset(self.model, pset=pset, properties=properties)
 
 
-def damage_model(model: ifcopenshell.file, seed: int, profile: str, clean_file: str) -> dict[str, Any]:
-    """Damage `model` in place and return its answer key."""
+def damage_model(
+    model: ifcopenshell.file,
+    seed: int,
+    profile: str,
+    clean_file: str,
+    proxy_classes: tuple[str, ...] = (),
+) -> dict[str, Any]:
+    """Damage `model` in place and return its answer key.
+
+    `proxy_classes` names element classes of which half the elements are exported as untyped proxies.
+    """
     damager = Damager(model, random.Random(seed))
     elements = sorted(model.by_type("IfcElement"), key=lambda e: e.GlobalId)
     for element in elements:
@@ -268,6 +304,10 @@ def damage_model(model: ifcopenshell.file, seed: int, profile: str, clean_file: 
     for proxy in sorted(model.by_type("IfcBuildingElementProxy"), key=lambda e: e.GlobalId):
         damager.tag_real_proxy(proxy)
     damager.export_as_proxies(sorted(model.by_type("IfcUnitaryEquipment"), key=lambda e: e.GlobalId))
+    for ifc_class in proxy_classes:
+        candidates = sorted(model.by_type(ifc_class, include_subtypes=False), key=lambda e: e.GlobalId)
+        for element in damager.rng.sample(candidates, k=max(1, len(candidates) // 2)):
+            damager.reclassify_to_proxy(element)
 
     damager.write_custom_sets()
     restamp_guids(model, random.Random(seed * 104729), objects=False)
