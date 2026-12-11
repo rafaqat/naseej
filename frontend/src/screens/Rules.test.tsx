@@ -16,6 +16,7 @@ const DOOR_SPEC = {
 const demoRules: RuleSet = {
   id: 'rs-demo',
   name: 'Demo programme rules',
+  kind: 'programme',
   active: true,
   specification_count: 1,
   specifications: [
@@ -46,6 +47,7 @@ function stubRules(routes: Record<string, unknown> = {}) {
       const created: RuleSet = {
         id: 'rs-new',
         name: request.headers.get('Content-Type')?.includes('json') ? DRAFT_TEXT : 'Uploaded',
+        kind: 'programme',
         active: true,
         specification_count: 1,
         specifications: [DOOR_SPEC],

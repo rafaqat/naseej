@@ -1,17 +1,18 @@
-import type { FragmentsModel, RaycastData } from '@thatopen/fragments'
-import * as THREE from 'three'
+import type * as OBC from '@thatopen/components'
+import type * as THREE from 'three'
 
-export type Pickable = Pick<FragmentsModel, 'raycast' | 'getGuidsByLocalIds'>
+export type Caster = Pick<OBC.SimpleRaycaster, 'castRay'>
+export type GuidLookup = Pick<OBC.FragmentsManager, 'modelIdMapToGuids'>
+
+// A fragments hit carries localId and its model, which three's Intersection type does not declare.
+type FragmentsHit = { localId?: unknown; fragments?: { modelId?: unknown } | null }
 
 // A click on the canvas selects the element under the pointer, or clears the selection on a miss.
-export async function pickGlobalId(
-  model: Pickable,
-  view: Omit<RaycastData, 'mouse'>,
-  pointer: { clientX: number; clientY: number },
-): Promise<string | null> {
-  const mouse = new THREE.Vector2(pointer.clientX, pointer.clientY)
-  const hit = await model.raycast({ ...view, mouse })
-  if (!hit) return null
-  const [guid] = await model.getGuidsByLocalIds([hit.localId])
+export async function pickGlobalId(caster: Caster, lookup: GuidLookup): Promise<string | null> {
+  const hit = (await caster.castRay()) as (THREE.Intersection & FragmentsHit) | null
+  const localId = hit?.localId
+  const modelId = hit?.fragments?.modelId
+  if (typeof localId !== 'number' || typeof modelId !== 'string') return null
+  const [guid] = await lookup.modelIdMapToGuids({ [modelId]: new Set([localId]) })
   return guid ?? null
 }

@@ -56,7 +56,7 @@ describe('ScorecardsScreen', () => {
     const check = (id: string, phase: CheckResult['phase'], hasBcf: boolean): CheckResult => ({
       id,
       phase,
-      rule_set: { id: 'rs', name: 'Demo programme rules' },
+      rule_set: { id: 'rs', name: 'Demo programme rules', kind: 'programme' },
       passed: phase === 'after_repair' ? 27 : 6,
       failed: phase === 'after_repair' ? 0 : 21,
       pass_rate: phase === 'after_repair' ? 1 : 0.22,

@@ -302,9 +302,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description The programme's rule sets, newest first, then the global baseline rule set (kind baseline). */
         get: operations["listRuleSets"];
         put?: never;
-        /** @description Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved. */
+        /** @description Owner or admin. Uploads an IDS file; the new rule set becomes the only active programme rule set (the baseline rule set is unaffected). The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved. */
         post: operations["createRuleSet"];
         delete?: never;
         options?: never;
@@ -568,10 +569,10 @@ export interface components {
             name: string | null;
             storey?: string | null;
             changed: boolean;
-            /** @description Failed IDS specifications after repair. */
+            /** @description Failed IDS specifications after repair */
             issue_count: number;
             /**
-             * @description failing if issue_count > 0 after repair; else repaired if changed; else passing
+             * @description failing if a programme rule set specification fails after repair (baseline failures do not count); else repaired if changed; else passing
              * @enum {string}
              */
             status: "repaired" | "failing" | "passing";
@@ -599,6 +600,11 @@ export interface components {
             applied_at: string;
         };
         IdsElementResult: {
+            /**
+             * @description Which rule set the result comes from. Group or label baseline results as model hygiene.
+             * @enum {string}
+             */
+            kind: "programme" | "baseline";
             /** @enum {string} */
             phase: "before_repair" | "after_repair";
             specification: string;
@@ -610,6 +616,7 @@ export interface components {
             properties_before: components["schemas"]["PropertyValue"][];
             properties_after: components["schemas"]["PropertyValue"][];
             applications: components["schemas"]["MappingApplication"][];
+            /** @description Programme and baseline rule set results together. */
             ids_results: components["schemas"]["IdsElementResult"][];
         };
         Concept: {
@@ -727,6 +734,8 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
+                /** @enum {string} */
+                kind: "programme" | "baseline";
             };
             passed: number;
             failed: number;
@@ -751,6 +760,9 @@ export interface components {
             reclassified_elements: number;
             ids_pass_rate_before?: number | null;
             ids_pass_rate_after?: number | null;
+            /** @description Baseline model hygiene rules (data/ids/baseline_hygiene.ids). Not part of score. */
+            hygiene_pass_rate_before?: number | null;
+            hygiene_pass_rate_after?: number | null;
             /** @description 0-100 */
             score: number;
             /** @description True when an answer key was supplied. */
@@ -763,6 +775,11 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /**
+             * @description programme: the owner's rules, which set the score. baseline: built-in model hygiene rules, checked on every upload and reported separately. Owners cannot upload or replace the baseline.
+             * @enum {string}
+             */
+            kind: "programme" | "baseline";
             active: boolean;
             specification_count?: number;
             specifications?: components["schemas"]["IdsSpecificationSummary"][];

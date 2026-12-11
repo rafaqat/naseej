@@ -58,7 +58,7 @@ export function ModelScreen() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="h-[32rem]">
+        <div className="h-[38rem]">
           {upload.isPending ? (
             <Loading />
           ) : upload.isError ? (
