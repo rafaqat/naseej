@@ -17,6 +17,7 @@ import {
   useFormatters,
 } from '../components/ui'
 import { CheckResultList } from '../components/CheckResults'
+import { groupByKind } from '../domain/ruleSetKinds'
 import { STATUS_COLOUR, STATUS_ORDER } from '../viewer/colours'
 
 const IfcViewer = lazy(() => import('../viewer/IfcViewer'))
@@ -106,7 +107,9 @@ export function ModelScreen() {
           ) : list.isError ? (
             <ErrorNote error={list.error} />
           ) : list.data.elements.length === 0 ? (
-            <p className="text-grey-600">{t('model.elementsEmpty')}</p>
+            <p className="text-grey-600" data-testid="elements-empty">
+              {t(`model.elementsEmpty.${filter}`)}
+            </p>
           ) : (
             <ul
               className="max-h-[28rem] flex-1 divide-y divide-grey-200 overflow-y-auto rounded-lg border border-grey-200"
@@ -243,7 +246,9 @@ export function ElementDetailView({ detail }: { detail: ElementDetail }) {
         {element.issue_count > 0 && (
           <>
             <dt className="text-grey-600">{t('model.idsResults')}</dt>
-            <dd className="text-brand">{t('model.issues', { count: element.issue_count })}</dd>
+            <dd className="text-brand" data-testid="issue-count">
+              {t('model.issues', { count: element.issue_count })}
+            </dd>
           </>
         )}
       </dl>
@@ -281,20 +286,29 @@ export function ElementDetailView({ detail }: { detail: ElementDetail }) {
         {detail.ids_results.length === 0 ? (
           <p className="text-sm text-grey-600">{t('model.noResults')}</p>
         ) : (
-          <table className="w-full text-sm">
-            <tbody>
-              {detail.ids_results.map((result, i) => (
-                <tr key={i} className="border-t border-grey-200 align-top">
-                  <td className="py-2 pe-3 text-grey-600">{t(`model.phase.${result.phase}`)}</td>
-                  <td className="py-2 pe-3">{result.specification}</td>
-                  <td className="py-2 pe-3">
-                    <PassFail passed={result.passed} />
-                  </td>
-                  <td className="py-2 text-grey-600">{result.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="space-y-4">
+            {groupByKind(detail.ids_results, (result) => result.kind).map(({ kind, items }) => (
+              <div key={kind} data-testid="ids-group" data-kind={kind}>
+                <h4 className="mb-1 font-semibold">{t(`ruleSetKind.${kind}`)}</h4>
+                <table className="w-full text-sm">
+                  <tbody>
+                    {items.map((result, i) => (
+                      <tr key={i} className="border-t border-grey-200 align-top">
+                        <td className="py-2 pe-3 text-grey-600">
+                          {t(`model.phase.${result.phase}`)}
+                        </td>
+                        <td className="py-2 pe-3">{result.specification}</td>
+                        <td className="py-2 pe-3">
+                          <PassFail passed={result.passed} />
+                        </td>
+                        <td className="py-2 text-grey-600">{result.reason}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ApiError } from '../api/client'
 import { useCreateRuleSet, useDraftRuleSet, useRuleSets } from '../api/queries'
-import type { IdsSpecificationSummary, RuleSetDraft } from '../api/types'
+import type { IdsSpecificationSummary, RuleSet, RuleSetDraft } from '../api/types'
 import {
   Code,
   EmptyState,
@@ -24,9 +24,10 @@ export function RulesScreen() {
   const { date } = useFormatters()
   const { programme, access } = useWorkspace()
   const ruleSets = useRuleSets(programme.id)
-  const sorted = [...(ruleSets.data ?? [])].sort(
-    (a, b) => Number(b.active) - Number(a.active) || b.created_at.localeCompare(a.created_at),
-  )
+  const sorted = (ruleSets.data ?? [])
+    .filter((ruleSet) => ruleSet.kind === 'programme')
+    .sort((a, b) => Number(b.active) - Number(a.active) || b.created_at.localeCompare(a.created_at))
+  const baseline = ruleSets.data?.find((ruleSet) => ruleSet.kind === 'baseline')
   const activeSpecs = sorted.find((ruleSet) => ruleSet.active)?.specifications ?? []
 
   return (
@@ -44,44 +45,74 @@ export function RulesScreen() {
         <Loading />
       ) : ruleSets.isError ? (
         <ErrorNote error={ruleSets.error} />
-      ) : sorted.length === 0 ? (
-        <EmptyState title={t('rules.empty')} />
       ) : (
         <>
-          <ul className="divide-y divide-grey-200 rounded-lg border border-grey-200">
-            {sorted.map((ruleSet) => (
-              <li
-                key={ruleSet.id}
-                className="flex flex-wrap items-center gap-3 px-4 py-3"
-                data-testid="rule-set"
-                data-active={ruleSet.active}
-                data-name={ruleSet.name}
-              >
-                <FileCheck2 className="size-5" aria-hidden />
-                <span className="font-semibold">{ruleSet.name}</span>
-                <span
-                  className={`rounded px-2 py-0.5 text-sm ${ruleSet.active ? 'bg-ink text-white' : 'border border-grey-300 text-grey-600'}`}
+          {sorted.length === 0 ? (
+            <EmptyState title={t('rules.empty')} />
+          ) : (
+            <ul className="divide-y divide-grey-200 rounded-lg border border-grey-200">
+              {sorted.map((ruleSet) => (
+                <li
+                  key={ruleSet.id}
+                  className="flex flex-wrap items-center gap-3 px-4 py-3"
+                  data-testid="rule-set"
+                  data-active={ruleSet.active}
+                  data-name={ruleSet.name}
                 >
-                  {ruleSet.active ? t('rules.active') : t('rules.inactive')}
-                </span>
-                {ruleSet.specification_count !== undefined && (
-                  <span className="text-sm text-grey-600">
-                    {t('rules.specs', { count: ruleSet.specification_count })}
+                  <FileCheck2 className="size-5" aria-hidden />
+                  <span className="font-semibold">{ruleSet.name}</span>
+                  <span
+                    className={`rounded px-2 py-0.5 text-sm ${ruleSet.active ? 'bg-ink text-white' : 'border border-grey-300 text-grey-600'}`}
+                  >
+                    {ruleSet.active ? t('rules.active') : t('rules.inactive')}
                   </span>
-                )}
-                <span className="ms-auto text-sm text-grey-600">{date(ruleSet.created_at)}</span>
-              </li>
-            ))}
-          </ul>
+                  {ruleSet.specification_count !== undefined && (
+                    <span className="text-sm text-grey-600">
+                      {t('rules.specs', { count: ruleSet.specification_count })}
+                    </span>
+                  )}
+                  <span className="ms-auto text-sm text-grey-600">{date(ruleSet.created_at)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {activeSpecs.length > 0 && (
             <section className="mt-8" data-testid="active-specifications">
               <h2 className="mb-3 text-lg font-bold">{t('rules.specifications')}</h2>
               <SpecificationList specifications={activeSpecs} />
             </section>
           )}
+          {baseline && <BaselineRules ruleSet={baseline} />}
         </>
       )}
     </>
+  )
+}
+
+function BaselineRules({ ruleSet }: { ruleSet: RuleSet }) {
+  const { t } = useTranslation()
+  return (
+    <section
+      className="mt-10 border-t border-grey-200 pt-8"
+      aria-labelledby="baseline-title"
+      data-testid="baseline-rules"
+    >
+      <h2 id="baseline-title" className="text-lg font-bold">
+        {t('rules.baseline.title')}
+      </h2>
+      <p className="mt-1 max-w-3xl" data-testid="baseline-summary">
+        {t('rules.baseline.summary')}
+      </p>
+      {ruleSet.specification_count !== undefined && (
+        <p className="mt-1 text-sm text-grey-600" data-testid="baseline-count">
+          {t('rules.specs', { count: ruleSet.specification_count })}
+        </p>
+      )}
+      <p className="mt-1 mb-3 text-sm text-grey-600" data-testid="baseline-source">
+        {t('rules.baseline.source')}
+      </p>
+      <SpecificationList specifications={ruleSet.specifications ?? []} />
+    </section>
   )
 }
 

@@ -1,7 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RuleSet, RuleSetDraft } from '../api/types'
+import i18n from '../i18n'
 import { PROGRAMME, renderInWorkspace, reply, stubApi } from '../test/render'
 import { RulesScreen } from './Rules'
 
@@ -29,6 +30,38 @@ const demoRules: RuleSet = {
   created_at: '2026-12-10T09:00:00Z',
 }
 
+const HYGIENE_SPECS = [
+  'Project has a name',
+  'Site has a name',
+  'Building has a name',
+  'Storeys have names',
+  'Spaces have names',
+  'Elements have names',
+  'Elements have descriptions',
+  'Types have names',
+  'Elements sit on a storey',
+  'Elements belong to a building',
+  'Elements belong to a site',
+  'Elements belong to the project',
+  'Elements have a material',
+  'Predefined types are defined',
+]
+
+// Active, and newer than the programme rules, so only kind tells the two apart.
+const baselineRules: RuleSet = {
+  id: 'rs-baseline',
+  name: 'Baseline model hygiene',
+  kind: 'baseline',
+  active: true,
+  specification_count: 14,
+  specifications: HYGIENE_SPECS.map((name) => ({
+    name,
+    applicability: 'IfcWall',
+    requirements: ['Name required'],
+  })),
+  created_at: '2026-12-11T05:00:00Z',
+}
+
 const draft: RuleSetDraft = {
   text: DRAFT_TEXT,
   xml: '<ids xmlns="http://standards.buildingsmart.org/IDS"><specifications/></ids>',
@@ -42,7 +75,7 @@ const draft: RuleSetDraft = {
 function stubRules(routes: Record<string, unknown> = {}) {
   let ruleSets: RuleSet[] = [demoRules]
   const calls = stubApi({
-    [`GET ${RULE_SETS}`]: () => ({ rule_sets: ruleSets }),
+    [`GET ${RULE_SETS}`]: () => ({ rule_sets: [...ruleSets, baselineRules] }),
     [`POST ${RULE_SETS}`]: (request: Request) => {
       const created: RuleSet = {
         id: 'rs-new',
@@ -67,7 +100,10 @@ const activeNames = () =>
     .filter((row) => row.dataset.active === 'true')
     .map((row) => row.dataset.name)
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  vi.unstubAllGlobals()
+  await act(() => i18n.changeLanguage('en'))
+})
 
 describe('RulesScreen', () => {
   it('lists the specifications of the active rule set', async () => {
@@ -78,6 +114,59 @@ describe('RulesScreen', () => {
       'Slabs declare load bearingApplies to: IfcSlabRequirements:Pset_SlabCommon.LoadBearing (IfcBoolean) required',
     )
     expect(screen.queryByTestId('draft-panel')).toBeNull()
+  })
+
+  it('shows the built-in hygiene checks apart from the programme rules, with no way to change them', async () => {
+    stubRules()
+    renderInWorkspace(<RulesScreen />, 'owner')
+
+    const baseline = await screen.findByTestId('baseline-rules')
+    expect(within(baseline).getByRole('heading').textContent).toBe('Built-in model hygiene checks')
+    expect(within(baseline).getByTestId('baseline-summary').textContent).toBe(
+      'Naseej also checks every upload against these rules. The results show as model hygiene and do not change the score. You cannot upload or replace these rules.',
+    )
+    expect(within(baseline).getByTestId('baseline-count').textContent).toBe('Specifications: 14')
+    expect(within(baseline).getByTestId('baseline-source').textContent).toBe(
+      'Rule list adapted from opensource-construction/model-checker (Apache-2.0).',
+    )
+    expect(
+      within(baseline)
+        .getAllByTestId('specification')
+        .map((spec) => within(spec).getByText(/./, { selector: 'p.font-semibold' }).textContent),
+    ).toEqual(HYGIENE_SPECS)
+    expect(within(baseline).queryAllByRole('button')).toHaveLength(0)
+    expect(within(baseline).queryAllByRole('textbox')).toHaveLength(0)
+    expect(screen.getByTestId('ids-submit')).toBeInTheDocument()
+
+    expect(screen.getAllByTestId('rule-set').map((row) => row.dataset.name)).toEqual([
+      'Demo programme rules',
+    ])
+    expect(activeNames()).toEqual(['Demo programme rules'])
+    expect(
+      within(screen.getByTestId('active-specifications'))
+        .getAllByTestId('specification')
+        .map((spec) => spec.textContent),
+    ).toEqual([
+      'Slabs declare load bearingApplies to: IfcSlabRequirements:Pset_SlabCommon.LoadBearing (IfcBoolean) required',
+    ])
+
+    await act(() => i18n.changeLanguage('ar'))
+    expect(within(baseline).getByRole('heading').textContent).toBe('فحوص جودة النموذج المدمجة')
+    expect(within(baseline).getByTestId('baseline-source').textContent).toBe(
+      'قائمة القواعد مقتبسة من opensource-construction/model-checker (Apache-2.0).',
+    )
+  })
+
+  it('says the programme has no rules of its own when only the baseline exists', async () => {
+    stubApi({ [`GET ${RULE_SETS}`]: { rule_sets: [baselineRules] } })
+    renderInWorkspace(<RulesScreen />, 'engineer')
+
+    expect((await screen.findByTestId('empty-state')).textContent).toBe('No rules uploaded yet.')
+    expect(screen.queryAllByTestId('rule-set')).toHaveLength(0)
+    expect(screen.queryByTestId('active-specifications')).toBeNull()
+    expect(
+      within(screen.getByTestId('baseline-rules')).getAllByTestId('specification'),
+    ).toHaveLength(14)
   })
 
   it('lists each IDS schema error when an uploaded file is not valid', async () => {

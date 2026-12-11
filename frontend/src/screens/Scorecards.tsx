@@ -115,6 +115,15 @@ function CompanyScorecards({ cards }: { cards: Scorecard[] }) {
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.unmapped')}</th>
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.reclassified')}</th>
               <th className="px-3 py-2 text-end font-semibold">{t('scorecards.score')}</th>
+              <th
+                className="border-s border-grey-200 px-3 py-2 text-start font-semibold"
+                data-testid="hygiene-header"
+              >
+                {t('scorecards.hygiene')}
+                <span className="block font-normal text-grey-600">
+                  {t('scorecards.hygieneHint')}
+                </span>
+              </th>
               <th className="px-3 py-2 text-start font-semibold">{t('scorecards.bcf')}</th>
             </tr>
           </thead>
@@ -129,6 +138,8 @@ function CompanyScorecards({ cards }: { cards: Scorecard[] }) {
                 data-auto-recovered={card.auto_recovered_props}
                 data-pass-before={card.ids_pass_rate_before ?? ''}
                 data-pass-after={card.ids_pass_rate_after ?? ''}
+                data-hygiene-before={card.hygiene_pass_rate_before ?? ''}
+                data-hygiene-after={card.hygiene_pass_rate_after ?? ''}
               >
                 <td className="px-3 py-3">
                   <bdi dir="ltr" className="block font-semibold break-all">
@@ -159,6 +170,12 @@ function CompanyScorecards({ cards }: { cards: Scorecard[] }) {
                 <td className="px-3 py-3 text-end tabular-nums">{card.reclassified_elements}</td>
                 <td className="px-3 py-3 text-end font-semibold tabular-nums">
                   {Math.round(card.score)}
+                </td>
+                <td className="border-s border-grey-200 px-3 py-3" data-testid="hygiene-rate">
+                  <PassRate
+                    before={card.hygiene_pass_rate_before}
+                    after={card.hygiene_pass_rate_after}
+                  />
                 </td>
                 <td className="px-3 py-3">
                   <BcfLinks uploadId={card.upload_id} fileName={card.file_name} />

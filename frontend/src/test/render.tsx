@@ -74,11 +74,11 @@ export function stubApi(routes: Record<string, Route | unknown>) {
   return calls
 }
 
-export function renderInWorkspace(ui: ReactNode, role: Role) {
+export function renderInWorkspace(ui: ReactNode, role: Role, path = '/') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <WorkspaceContext value={{ user: userWith(role), programme: PROGRAMME }}>
           {ui}
         </WorkspaceContext>
