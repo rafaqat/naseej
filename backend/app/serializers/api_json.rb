@@ -26,7 +26,7 @@ module ApiJson
   end
 
   def element_summary(element, changed:)
-    status = if element.issue_count.positive? then "failing" elsif changed then "repaired" else "passing" end
+    status = if element.fails_programme_rules then "failing" elsif changed then "repaired" else "passing" end
     {
       id: element.id, global_id: element.global_id, ifc_class: element.current_ifc_class,
       original_ifc_class: element.ifc_class, predefined_type: element.current_predefined_type, name: element.name,
@@ -78,7 +78,7 @@ module ApiJson
 
   def check_result(result)
     {
-      id: result.id, phase: result.phase, rule_set: { id: result.rule_set.id, name: result.rule_set.name },
+      id: result.id, phase: result.phase, rule_set: result.rule_set.slice(:id, :name, :kind).symbolize_keys,
       passed: result.passed, failed: result.failed, pass_rate: result.pass_rate,
       specifications: result.specifications.map { |s| s.slice("name", "status", "applicable", "passed", "failed") },
       has_bcf: result.bcf.attached?
@@ -87,12 +87,13 @@ module ApiJson
 
   def scorecard(card)
     card.slice(:id, :upload_id, :created_at, :recovered_props, :auto_recovered_props, :unmapped_props,
-      :unmapped_safety_critical, :reclassified_elements, :ids_pass_rate_before, :ids_pass_rate_after, :score,
+      :unmapped_safety_critical, :reclassified_elements, :ids_pass_rate_before, :ids_pass_rate_after,
+      :hygiene_pass_rate_before, :hygiene_pass_rate_after, :score,
       :is_generated, :recall, :precision).symbolize_keys
       .merge(company: company(card.company), file_name: card.upload.file_name)
   end
 
   def rule_set(rule_set)
-    rule_set.slice(:id, :name, :active, :specification_count, :specifications, :created_at).symbolize_keys
+    rule_set.slice(:id, :name, :kind, :active, :specification_count, :specifications, :created_at).symbolize_keys
   end
 end

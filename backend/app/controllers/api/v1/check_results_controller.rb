@@ -5,7 +5,7 @@ module Api
 
       def index
         upload = Upload.visible_to(current_user).find(params[:upload_id])
-        results = upload.check_results.includes(:rule_set, :bcf_attachment).order(:phase)
+        results = upload.check_results.includes(:rule_set, :bcf_attachment).order(:phase).programme_first
         render json: { check_results: results.map { |r| ApiJson.check_result(r) } }
       end
 

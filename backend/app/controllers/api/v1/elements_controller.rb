@@ -7,7 +7,7 @@ module Api
         upload = Upload.visible_to(current_user).find(params[:upload_id])
         scope = upload.elements
         scope = scope.changed_by_repair if params[:filter] == "changed"
-        scope = scope.where("issue_count > 0") if params[:filter] == "issues"
+        scope = scope.where(fails_programme_rules: true) if params[:filter] == "issues"
         page = [ params.fetch(:page, 1).to_i, 1 ].max
         elements = scope.order(:ifc_class, :name, :global_id).offset((page - 1) * PER_PAGE).limit(PER_PAGE).to_a
         changed = upload.elements.changed_by_repair.where(id: elements.map(&:id)).pluck(:id).to_set
@@ -34,18 +34,21 @@ module Api
 
       private
         # The worker reports failures only, so a pass is shown where a specification failed before
-        # repair and no longer fails after it.
+        # repair and no longer fails after it. Results are grouped by rule set kind, programme first.
         def ids_results(upload, element)
-          checks = upload.check_results.index_by(&:phase)
-          failed = checks.transform_values { |c| c.failures.select { |f| f["global_id"] == element.global_id } }
-          results = failed.flat_map do |phase, failures|
-            failures.map { |f| { phase: phase, specification: f["specification"], passed: false, reason: f["reason"] } }
+          upload.check_results.programme_first.includes(:rule_set).group_by { |c| c.rule_set.kind }.flat_map do |kind, checks|
+            by_phase = checks.index_by(&:phase)
+            failed = CheckResult::PHASES.index_with do |phase|
+              Array(by_phase[phase]&.failures).select { |f| f["global_id"] == element.global_id }
+            end
+            rows = failed.flat_map do |phase, failures|
+              failures.map { |f| { kind: kind, phase: phase, specification: f["specification"], passed: false, reason: f["reason"] } }
+            end
+            next rows unless by_phase.key?("after_repair")
+
+            fixed = failed["before_repair"].map { |f| f["specification"] } - failed["after_repair"].map { |f| f["specification"] }
+            rows + fixed.uniq.map { |spec| { kind: kind, phase: "after_repair", specification: spec, passed: true, reason: nil } }
           end
-          fixed = failed.fetch("before_repair", []).map { |f| f["specification"] } - failed.fetch("after_repair", []).map { |f| f["specification"] }
-          if checks.key?("after_repair")
-            results += fixed.uniq.map { |spec| { phase: "after_repair", specification: spec, passed: true, reason: nil } }
-          end
-          results
         end
     end
   end

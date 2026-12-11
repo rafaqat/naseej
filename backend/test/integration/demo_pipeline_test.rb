@@ -11,6 +11,7 @@ class DemoPipelineTest < ActionDispatch::IntegrationTest
       rs.ids_file.attach(io: StringIO.new("<ids:ids><ids:specification/></ids:ids>"), filename: "demo.ids")
       rs.activate!
     end
+    create_baseline!
   end
 
   test "upload A waits for review, approvals repair it, and upload B is repaired from the library" do
@@ -48,6 +49,8 @@ class DemoPipelineTest < ActionDispatch::IntegrationTest
     assert_equal 44, card_a.recovered_props
     assert_in_delta 0.143, card_a.ids_pass_rate_before, 0.001
     assert_in_delta 1.0, card_a.ids_pass_rate_after
+    assert_equal [ 0.043, 0.043 ], [ card_a.hygiene_pass_rate_before, card_a.hygiene_pass_rate_after ]
+    assert_equal 100.0, card_a.score, "the baseline does not change the score"
     assert_equal 0, card_a.unmapped_props
 
     upload_b = upload_as(users(:contractor_b), "contractor_b.ifc")
@@ -59,6 +62,8 @@ class DemoPipelineTest < ActionDispatch::IntegrationTest
     assert_equal card_b.recovered_props, card_b.auto_recovered_props
     assert_equal 3, card_b.reclassified_elements
     assert_equal upload_b.stats["nonstandard_property_count"], upload_b.stats["auto_applied_count"]
+    assert_equal [ 0.2, 1.0, 0.063, 0.063, 100.0 ],
+      card_b.values_at(:ids_pass_rate_before, :ids_pass_rate_after, :hygiene_pass_rate_before, :hygiene_pass_rate_after, :score)
 
     get api_v1_upload_path(upload_b)
     assert_schema("Upload", json)
@@ -69,8 +74,17 @@ class DemoPipelineTest < ActionDispatch::IntegrationTest
     json["check_results"].each { |c| assert_schema("CheckResult", c) }
     get api_v1_upload_elements_path(upload_a)
     json["elements"].each { |e| assert_schema("ElementSummary", e) }
+    assert_equal({ [ "repaired", 1 ] => 20, [ "passing", 1 ] => 2 }, json["elements"].map { |e| e.values_at("status", "issue_count") }.tally,
+      "baseline failures count as issues but do not make the repaired model fail")
+    get api_v1_upload_elements_path(upload_a), params: { filter: "issues" }
+    assert_equal 0, json["total"], "issues are programme failures after repair; hygiene findings are not issues"
     get api_v1_element_path(upload_a.elements.find_by!(global_id: "contractor_a-door-1"))
     assert_schema("ElementDetail", json)
+    assert_equal [ [ "programme", "before_repair", "Doors have a fire rating", false ],
+                   [ "programme", "after_repair", "Doors have a fire rating", true ],
+                   [ "baseline", "before_repair", "Elements have descriptions", false ],
+                   [ "baseline", "after_repair", "Elements have descriptions", false ] ],
+      json["ids_results"].map { |r| r.values_at("kind", "phase", "specification", "passed") }
     get api_v1_mapping_rules_path, params: { status: "approved" }
     json["rules"].each { |r| assert_schema("MappingRule", r) }
     get api_v1_session_path

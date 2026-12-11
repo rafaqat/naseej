@@ -323,6 +323,7 @@ paths:
   /programmes/{id}/rule_sets:
     get:
       operationId: listRuleSets
+      description: The programme's rule sets, newest first, then the global baseline rule set (kind baseline).
       parameters: [{ $ref: "#/components/parameters/Id" }]
       responses:
         "200":
@@ -608,11 +609,11 @@ components:
         name: { type: [string, "null"] }
         storey: { type: [string, "null"] }
         changed: { type: boolean }
-        issue_count: { type: integer, description: Failed IDS specifications after repair. }
+        issue_count: { type: integer, description: Failed IDS specifications after repair, programme and baseline rule sets together. }
         status:
           type: string
           enum: [repaired, failing, passing]
-          description: "failing if issue_count > 0 after repair; else repaired if changed; else passing"
+          description: "failing if a programme rule set specification fails after repair (baseline failures do not count); else repaired if changed; else passing"
     PropertyValue:
       type: object
       required: [pset_name, prop_name, value, source, is_standard]
@@ -636,8 +637,9 @@ components:
         applied_at: { type: string, format: date-time }
     IdsElementResult:
       type: object
-      required: [phase, specification, passed]
+      required: [kind, phase, specification, passed]
       properties:
+        kind: { type: string, enum: [programme, baseline], description: Which rule set the result comes from. Group or label baseline results as model hygiene. }
         phase: { type: string, enum: [before_repair, after_repair] }
         specification: { type: string }
         passed: { type: boolean }
@@ -650,7 +652,7 @@ components:
         properties_before: { type: array, items: { $ref: "#/components/schemas/PropertyValue" } }
         properties_after: { type: array, items: { $ref: "#/components/schemas/PropertyValue" } }
         applications: { type: array, items: { $ref: "#/components/schemas/MappingApplication" } }
-        ids_results: { type: array, items: { $ref: "#/components/schemas/IdsElementResult" } }
+        ids_results: { type: array, items: { $ref: "#/components/schemas/IdsElementResult" }, description: Programme and baseline rule set results together. }
 
     Concept:
       type: object

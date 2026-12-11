@@ -34,6 +34,13 @@ module ActiveSupport
       ReferenceLoader.new(Pathname(file_fixture_path).join("reference")).call
     end
 
+    def create_baseline!
+      RuleSet.create!(kind: "baseline", name: "Baseline model hygiene", specification_count: 14).tap do |rule_set|
+        rule_set.ids_file.attach(io: Rails.root.join("..", "data", "ids", "baseline_hygiene.ids").open, filename: "baseline_hygiene.ids")
+        rule_set.activate!
+      end
+    end
+
     def create_upload(user: users(:contractor_a), programme: programmes(:demo), file_name: "contractor_a.ifc", status: "queued")
       Upload.new(programme: programme, company: user.company, uploaded_by: user, file_name: file_name, status: status).tap do |upload|
         upload.original_file.attach(io: StringIO.new(DemoModel.ifc_text(file_name)), filename: file_name,

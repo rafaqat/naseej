@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_050000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -57,7 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["rule_set_id"], name: "index_check_results_on_rule_set_id"
-    t.index ["upload_id", "phase"], name: "index_check_results_on_upload_id_and_phase", unique: true
+    t.index ["upload_id", "rule_set_id", "phase"], name: "index_check_results_on_upload_id_and_rule_set_id_and_phase", unique: true
   end
 
   create_table "companies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -124,6 +124,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
     t.integer "issue_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "fails_programme_rules", default: false, null: false
     t.index ["upload_id", "global_id"], name: "index_elements_on_upload_id_and_global_id", unique: true
   end
 
@@ -204,14 +205,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
   end
 
   create_table "rule_sets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "programme_id", null: false
+    t.uuid "programme_id"
     t.string "name", null: false
     t.boolean "active", default: false, null: false
     t.integer "specification_count", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.jsonb "specifications", default: [], null: false
+    t.string "kind", default: "programme", null: false
+    t.index ["kind"], name: "index_rule_sets_one_baseline", unique: true, where: "((kind)::text = 'baseline'::text)"
     t.index ["programme_id"], name: "index_rule_sets_on_programme_id"
+    t.check_constraint "(kind::text = 'baseline'::text) = (programme_id IS NULL)", name: "rule_sets_programme_unless_baseline"
+    t.check_constraint "kind::text = ANY (ARRAY['programme'::character varying, 'baseline'::character varying]::text[])", name: "rule_sets_kind"
   end
 
   create_table "scorecards", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -230,6 +235,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160100) do
     t.float "precision"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.float "hygiene_pass_rate_before"
+    t.float "hygiene_pass_rate_after"
     t.index ["company_id"], name: "index_scorecards_on_company_id"
     t.index ["upload_id"], name: "index_scorecards_on_upload_id", unique: true
   end

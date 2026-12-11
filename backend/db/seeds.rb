@@ -27,26 +27,30 @@ companies = {
   end
 end
 
-ids_path = Rails.root.join("..", "data", "ids", "demo_programme.ids")
-if ids_path.exist?
-  rule_set = programme.rule_sets.find_or_initialize_by(name: "Demo programme rules")
-  xml = ids_path.read
+# Saves the IDS file at path into rule_set and makes it the active one of its kind. Without the worker the
+# rule set is saved without specification summaries.
+seed_rule_set = lambda do |rule_set, path|
+  next puts("Skipped a rule set: #{path.cleanpath} does not exist yet.") unless path.exist?
+
+  xml = path.read
   specifications =
     begin
       check = Integrations.worker.ids_check(xml)
-      puts "Warning: the worker finds #{ids_path.basename} invalid: #{Array(check["errors"]).join("; ")}" unless check["valid"]
+      puts "Warning: the worker finds #{path.basename} invalid: #{Array(check["errors"]).join("; ")}" unless check["valid"]
       RuleSet.summaries(check)
     rescue Worker::Error => e
       puts "Rule set saved without specification summaries (#{e.message}). Run db:seed again with the worker up."
       []
     end
-  rule_set.attach_ids(xml, filename: "demo_programme.ids", specifications: specifications)
+  rule_set.attach_ids(xml, filename: path.basename.to_s, specifications: specifications)
   rule_set.specification_count = RuleSet.count_specifications(xml) if specifications.empty?
   rule_set.save!
   rule_set.activate!
-  puts "Seeded rule set 'Demo programme rules' with #{rule_set.specification_count} specifications."
-else
-  puts "Skipped the rule set: #{ids_path.cleanpath} does not exist yet."
+  puts "Seeded rule set '#{rule_set.name}' (#{rule_set.kind}) with #{rule_set.specification_count} specifications."
 end
+
+ids_dir = Rails.root.join("..", "data", "ids")
+seed_rule_set.call(programme.rule_sets.find_or_initialize_by(name: "Demo programme rules"), ids_dir.join("demo_programme.ids"))
+seed_rule_set.call(RuleSet.baseline.first_or_initialize(name: "Baseline model hygiene"), ids_dir.join("baseline_hygiene.ids"))
 
 puts "Seeded #{programme.name} with #{User.count} users."

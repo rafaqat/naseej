@@ -9,7 +9,9 @@ module Api
 
       def index
         programme = Programme.find(params[:programme_id])
-        render json: { rule_sets: programme.rule_sets.order(created_at: :desc).map { |r| ApiJson.rule_set(r) } }
+        rule_sets = RuleSet.where(programme: programme).or(RuleSet.baseline)
+          .in_order_of(:kind, RuleSet::KINDS).order(created_at: :desc)
+        render json: { rule_sets: rule_sets.map { |r| ApiJson.rule_set(r) } }
       end
 
       # Accepts an IDS file (multipart) or the xml of an approved draft (JSON). The worker validates it
@@ -22,7 +24,7 @@ module Api
           return render_error(:unprocessable_entity, "invalid_ids", "The file is not a valid IDS 1.0 document.", details: Array(check["errors"]))
         end
 
-        rule_set = programme.rule_sets.new(name: name)
+        rule_set = programme.rule_sets.new(name: name, kind: "programme")
         rule_set.attach_ids(xml, filename: filename, specifications: RuleSet.summaries(check))
         rule_set.save!
         rule_set.activate!

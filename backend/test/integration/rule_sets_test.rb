@@ -83,6 +83,30 @@ class RuleSetsTest < ActionDispatch::IntegrationTest
     assert_equal [ 422, "text_too_long" ], [ response.status, json.dig("error", "code") ]
   end
 
+  test "a rule set is a programme rule set by default; the one baseline has no programme" do
+    assert_equal "programme", programmes(:demo).rule_sets.create!(name: "rules").kind
+    assert_equal [ "Programme can't be blank" ], RuleSet.new(name: "orphan").tap(&:validate).errors.full_messages
+    assert_equal [ "Programme must be blank" ],
+      RuleSet.new(name: "tied", kind: "baseline", programme: programmes(:demo)).tap(&:validate).errors.full_messages
+    create_baseline!
+    assert_raises(ActiveRecord::RecordNotUnique) { RuleSet.new(name: "second", kind: "baseline").save!(validate: false) }
+  end
+
+  test "owners cannot upload, replace or deactivate the baseline; the list shows it last" do
+    baseline = create_baseline!
+    old = programmes(:demo).rule_sets.create!(name: "old").tap(&:activate!)
+
+    post api_v1_programme_rule_sets_path(programmes(:demo)), params: { file: ids_file, name: "new", kind: "baseline" }
+    assert_response :created
+    assert_equal [ "new", "programme", true ], json.values_at("name", "kind", "active")
+    assert_equal [ false, true ], [ old.reload.active, baseline.reload.active ]
+
+    get api_v1_programme_rule_sets_path(programmes(:demo))
+    json["rule_sets"].each { |r| assert_schema("RuleSet", r) }
+    assert_equal [ [ "new", "programme", true ], [ "old", "programme", false ], [ "Baseline model hygiene", "baseline", true ] ],
+      json["rule_sets"].map { |r| r.values_at("name", "kind", "active") }
+  end
+
   test "contractors and engineers cannot draft or upload rules" do
     [ users(:contractor_a), users(:engineer) ].each do |user|
       sign_in_as user

@@ -4,6 +4,7 @@ class FakeWorker
   REPAIRED_MARK = "/* repaired by FakeWorker */".freeze
 
   BCF = "PK fake bcf zip".b.freeze
+  BASELINE_TITLE = "Baseline model hygiene".freeze
   DIMENSIONS = 384
 
   attr_reader :requests, :embeddings
@@ -64,6 +65,8 @@ class FakeWorker
     repaired = file.read.include?(REPAIRED_MARK)
     @requests[:validate] << { repaired: repaired, ids: ids, bcf: bcf }
     elements = @parsed.fetch(filename, {}).values
+    return hygiene(elements, bcf) if ids.include?(BASELINE_TITLE)
+
     failures = repaired ? [] : elements.select { |e| e["ifc_class"] == "IfcDoor" }.map { |e| { "global_id" => e["global_id"], "ifc_class" => "IfcDoor", "reason" => "The property set does not exist" } }
     applicable = elements.count { |e| e["ifc_class"] == "IfcDoor" }
     passed = repaired ? applicable : 0
@@ -114,6 +117,21 @@ class FakeWorker
   end
 
   private
+    # Repair writes no descriptions, so every element fails the same hygiene rule before and after repair.
+    def hygiene(elements, bcf)
+      failures = elements.map { |e| { "global_id" => e["global_id"], "ifc_class" => e["ifc_class"], "reason" => "The required attribute Description is empty" } }
+      {
+        "passed" => 1, "failed" => failures.size, "pass_rate" => 1.fdiv(1 + failures.size).round(3),
+        "specifications" => [
+          { "name" => "Project has a name", "status" => true, "applicable" => 1, "passed" => 1, "failed" => 0, "failures" => [] },
+          { "name" => "Elements have descriptions", "status" => false, "applicable" => failures.size, "passed" => 0,
+            "failed" => failures.size, "failures" => failures }
+        ],
+        "report" => { "title" => BASELINE_TITLE },
+        **(bcf ? { "bcf_b64" => Base64.strict_encode64(BCF) } : {})
+      }
+    end
+
     def summary(spec)
       applicability = spec["applicability"].values_at("entity", "predefined_type").compact.join(".")
       requirements = spec["requirements"].map do |r|

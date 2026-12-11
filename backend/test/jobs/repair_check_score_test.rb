@@ -59,6 +59,32 @@ class RepairCheckScoreTest < ActiveJob::TestCase
     assert_equal [ 80.0, true, 0.92, 0.97 ], [ card.score, card.is_generated, card.recall, card.precision ]
   end
 
+  test "with the baseline, check stores two phases for each kind; only programme failures make an element failing" do
+    create_baseline!
+    RepairJob.perform_now(@upload)
+    CheckJob.perform_now(@upload)
+
+    results = @upload.check_results.includes(:rule_set).map { |r| [ r.rule_set.kind, r.phase, r.passed, r.failed, r.pass_rate, r.bcf.attached? ] }
+    assert_equal [ [ "baseline", "after_repair", 1, 22, 0.043, true ], [ "baseline", "before_repair", 1, 22, 0.043, true ],
+                   [ "programme", "after_repair", 7, 0, 1.0, true ], [ "programme", "before_repair", 1, 6, 0.143, true ] ], results.sort
+    assert_equal 4, @worker.requests[:validate].size
+    door = @upload.elements.find_by!(global_id: "contractor_a-door-1")
+    assert_equal [ 1, false ], [ door.issue_count, door.fails_programme_rules ]
+    assert_equal [ 1 ], @upload.elements.distinct.pluck(:issue_count), "every element misses a description after repair"
+    assert_equal "contractor_a.baseline.before_repair.bcf",
+      @upload.check_results.joins(:rule_set).find_by!(phase: "before_repair", rule_sets: { kind: "baseline" }).bcf.filename.to_s
+
+    ScoreJob.perform_now(@upload)
+    card = @upload.reload.scorecard
+    assert_equal [ 0.143, 1.0, 0.043, 0.043, 80.0 ],
+      card.values_at(:ids_pass_rate_before, :ids_pass_rate_after, :hygiene_pass_rate_before, :hygiene_pass_rate_after, :score)
+
+    @rule_set.update!(active: false)
+    CheckJob.perform_now(@upload)
+    assert_equal [ "baseline" ], @upload.check_results.includes(:rule_set).map { |r| r.rule_set.kind }.uniq,
+      "a rerun drops the results of a rule set that is no longer active"
+  end
+
   test "without an active rule set the check is skipped and the score uses the mapped share" do
     @rule_set.update!(active: false)
     RepairJob.perform_now(@upload)
