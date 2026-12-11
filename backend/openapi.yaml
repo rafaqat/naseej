@@ -336,7 +336,7 @@ paths:
                   rule_sets: { type: array, items: { $ref: "#/components/schemas/RuleSet" } }
     post:
       operationId: createRuleSet
-      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active one. The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved.
+      description: Owner or admin. Uploads an IDS file; the new rule set becomes the only active programme rule set (the baseline rule set is unaffected). The worker validates it against IDS 1.0 ids.xsd first; an invalid file returns 422 with each schema error in error.details. 502 worker_error and 503 worker_unavailable mean nothing was saved.
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
@@ -772,7 +772,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         phase: { type: string, enum: [before_repair, after_repair] }
-        rule_set: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } }
+        rule_set: { type: object, required: [id, name, kind], properties: { id: { type: string, format: uuid }, name: { type: string }, kind: { type: string, enum: [programme, baseline] } } }
         passed: { type: integer }
         failed: { type: integer }
         pass_rate: { type: number }
@@ -794,16 +794,22 @@ components:
         reclassified_elements: { type: integer }
         ids_pass_rate_before: { type: [number, "null"] }
         ids_pass_rate_after: { type: [number, "null"] }
+        hygiene_pass_rate_before: { type: [number, "null"], description: "Baseline model hygiene rules (data/ids/baseline_hygiene.ids). Not part of score." }
+        hygiene_pass_rate_after: { type: [number, "null"] }
         score: { type: number, description: 0-100 }
         is_generated: { type: boolean, description: True when an answer key was supplied. }
         recall: { type: [number, "null"], description: Against the answer key. Null for real files; never call it accuracy. }
         precision: { type: [number, "null"] }
     RuleSet:
       type: object
-      required: [id, name, active, created_at]
+      required: [id, name, active, created_at, kind]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+        kind:
+          type: string
+          enum: [programme, baseline]
+          description: "programme: the owner's rules, which set the score. baseline: built-in model hygiene rules, checked on every upload and reported separately. Owners cannot upload or replace the baseline."
         active: { type: boolean }
         specification_count: { type: integer }
         specifications: { type: array, items: { $ref: "#/components/schemas/IdsSpecificationSummary" } }
